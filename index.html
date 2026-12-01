@@ -1,0 +1,681 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f6b50">
+<meta name="color-scheme" content="light dark">
+<title>FarmSphere AI</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌱</text></svg>">
+<style>
+:root{--green:#0f6b50;--green-soft:#e3f3ec;--navy:#14304a;--bg:#f3f6f4;--card:#fff;--field:#f7faf8;--subtle:#eef2f0;--text:#11243a;--muted:#55677a;--line:#dce5e0;--red:#b3261e;--red-soft:#fde8e6;--amber:#8a5300;--amber-soft:#fff1d6;--on:#fff;--r:12px;--sh:0 1px 3px rgb(16 40 60 / .1);--shm:0 6px 18px rgb(16 40 60 / .13)}
+@media(prefers-color-scheme:dark){:root{--green:#4cc29b;--green-soft:#12372c;--bg:#0c1511;--card:#141f1a;--field:#101a16;--subtle:#1a2822;--text:#e6efea;--muted:#9bb0a5;--line:#263630;--red:#ff8b82;--red-soft:#3a1a18;--amber:#f0b64f;--amber-soft:#3a2c10;--on:#06261c;--sh:0 1px 3px rgb(0 0 0 / .5)}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);line-height:1.55;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Tamil",sans-serif;-webkit-font-smoothing:antialiased}
+h1{font-size:clamp(1.4rem,1.1rem + 1.2vw,1.9rem);line-height:1.2;letter-spacing:-.02em;margin:0 0 16px}
+h2{font-size:1.1rem;margin:0 0 12px}
+h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;margin:16px 0 4px;color:var(--green)}
+a{color:var(--green)}small,.muted,.hint{color:var(--muted)}small{display:inline-block}
+.hint{font-size:.85rem;margin:-6px 0 12px}
+label{display:block;font-weight:600;font-size:.85rem;color:var(--muted)}
+input,select{display:block;width:100%;margin-top:6px;padding:10px 12px;min-height:46px;font:inherit;color:var(--text);background:var(--field);border:1px solid var(--line);border-radius:var(--r)}
+input:focus,select:focus{outline:0;border-color:var(--green);box-shadow:0 0 0 3px color-mix(in srgb,var(--green) 25%,transparent)}
+:focus-visible{outline:3px solid #d99200;outline-offset:2px}input:focus-visible,select:focus-visible,.page:focus{outline:0}
+.check{display:flex;align-items:center;gap:10px;font-weight:500;font-size:.95rem;color:var(--text);min-height:44px;cursor:pointer}
+.check input{width:20px;height:20px;min-height:0;margin:0;accent-color:var(--green);flex:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:9px 18px;font:inherit;font-weight:650;text-decoration:none;white-space:nowrap;cursor:pointer;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);transition:transform .12s,border-color .15s,box-shadow .15s}
+.btn:hover{border-color:var(--green);box-shadow:var(--shm)}.btn:active{transform:translateY(1px)}
+.btn.primary{background:linear-gradient(135deg,var(--green),#1b7a8f);color:var(--on);border:0}
+.btn:disabled{opacity:.55;cursor:wait}.btn.minus{color:var(--red)}.btn.plus{color:var(--green)}
+.wide{width:100%}.grow{flex:1}
+.link{background:none;border:0;font:inherit;font-weight:600;cursor:pointer;text-decoration:underline;min-height:44px;padding:4px 8px;color:inherit}.danger{color:var(--red)}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:12px}.row.between{justify-content:space-between;margin:0 0 12px}
+.error{color:var(--red);font-weight:600;font-size:.9rem;margin:8px 0;min-height:1.2em}
+.auth{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px 16px;background:radial-gradient(900px 500px at 10% 0%,#1b7a5d55,transparent),linear-gradient(135deg,#0a4636,#10283d)}
+.auth-card{display:grid;grid-template-columns:1fr 1.15fr;width:min(920px,100%);background:var(--card);border-radius:22px;overflow:hidden;box-shadow:0 30px 80px rgb(0 0 0 / .4)}
+.auth-side{padding:44px 34px;color:#fff;background:linear-gradient(160deg,#17604b,#1c3a54)}
+.auth-side h1{font-size:1.8rem;margin-top:24px}.auth-side p{opacity:.88}
+.auth-side ul{list-style:none;padding:0;margin:32px 0 0}
+.auth-side li{padding:12px 14px;margin-bottom:10px;background:rgb(255 255 255 / .1);border:1px solid rgb(255 255 255 / .12);border-radius:var(--r)}
+.auth-side li span{margin-right:8px}
+.pill{display:inline-block;padding:6px 14px;background:rgb(255 255 255 / .16);border-radius:99px;font-size:.7rem;font-weight:700;letter-spacing:.12em}
+.auth-form{padding:44px 40px}.auth-form label{margin-bottom:12px}.auth-form .check{margin:0}
+.switch{text-align:center;margin:16px 0 0;color:var(--muted)}
+.brand{font-weight:800;font-size:1.15rem;letter-spacing:-.02em;color:var(--text);text-decoration:none;white-space:nowrap}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:16px;padding:10px 24px;padding-top:calc(10px + env(safe-area-inset-top,0px));background:var(--card);border-bottom:1px solid var(--line);box-shadow:var(--sh)}
+.top nav{display:flex;gap:4px;margin-left:auto;overflow-x:auto;scrollbar-width:none}
+.top nav a{padding:9px 14px;border-radius:99px;text-decoration:none;color:var(--muted);font-weight:600;font-size:.92rem;white-space:nowrap}
+.top nav a:hover{background:var(--subtle);color:var(--text)}.top nav a[aria-current]{background:var(--green);color:var(--on)}
+.top #logout{margin-left:auto;min-height:40px;box-shadow:none}.top nav+#logout{margin-left:0}
+.page{width:min(1040px,100%);margin:0 auto;padding:24px 16px 72px;animation:rise .3s ease}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}}
+.panel{display:block;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;margin-bottom:16px;box-shadow:var(--sh)}
+.panel.narrow{max-width:660px;margin-inline:auto}
+.step{margin:0 0 4px;color:var(--green);font-weight:700;font-size:.8rem;text-transform:uppercase;letter-spacing:.08em}
+.farm-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:12px}
+.farm{display:flex;flex-direction:column;align-items:center;gap:6px;padding:22px 8px;font:inherit;font-weight:700;color:inherit;background:var(--subtle);border:2px solid transparent;border-radius:18px;cursor:pointer;transition:transform .15s,border-color .15s}
+.farm:hover{border-color:var(--line);transform:translateY(-2px)}
+.farm[aria-pressed=true]{border-color:var(--green);background:var(--green-soft)}
+.farm[aria-pressed=true]::after{content:"✓ Selected";font-size:.78rem;color:var(--green)}
+.emoji{font-size:2.4rem;line-height:1.2}
+fieldset{border:0;border-top:1px solid var(--line);margin:0;padding:12px 0;min-width:0}
+legend{font-weight:800;font-size:1.15rem;padding:12px 0 4px;float:left;width:100%}legend+*{clear:both}
+.variety-grid{display:grid;grid-template-columns:1fr 1fr;column-gap:16px}
+.other{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;margin-top:8px}
+.modules{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;margin-bottom:16px}
+.module{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;text-decoration:none;color:inherit;box-shadow:var(--sh);transition:transform .18s,box-shadow .18s,border-color .18s}
+.module:hover{transform:translateY(-3px);border-color:var(--green);box-shadow:var(--shm)}
+.module .emoji{display:inline-grid;place-items:center;width:56px;height:56px;font-size:1.8rem;background:var(--green-soft);border-radius:var(--r)}
+.module h2{margin:12px 0 0}.module p{margin:4px 0 0;color:var(--muted);font-size:.9rem}
+.animals{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.animal{display:flex;gap:12px;align-items:center;padding:14px;background:var(--subtle);border-radius:var(--r)}
+.animal .emoji{font-size:2rem}.animal small{display:block}.animal p{margin:4px 0 0;font-weight:700;color:var(--green)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.tab{font:inherit;font-size:.92rem;padding:8px 16px;min-height:40px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:inherit;cursor:pointer}
+.tab:hover{border-color:var(--green)}.tab[aria-pressed=true]{background:var(--green);border-color:var(--green);color:var(--on);font-weight:650}
+.grid-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;align-items:end}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r)}
+table{width:100%;border-collapse:collapse}
+th{font-size:.74rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);background:var(--subtle)}
+th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
+tbody tr:last-child td{border-bottom:0}tbody tr:hover{background:color-mix(in srgb,var(--green) 5%,transparent)}
+.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.up{color:var(--green);font-weight:600}.down{color:var(--red);font-weight:600}
+.adjust{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.adjust input{width:110px;margin:0}.adjust .btn{min-height:44px;box-shadow:none}
+.empty{color:var(--muted);margin:0;padding:16px;text-align:center;background:var(--subtle);border-radius:var(--r)}
+.badge{display:inline-block;font-size:.72rem;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--subtle);color:var(--muted)}
+.badge.late{background:var(--red-soft);color:var(--red)}.badge.warn{background:var(--amber-soft);color:var(--amber)}
+.total{display:flex;gap:16px;align-items:center;color:#fff;border:0;background:linear-gradient(135deg,#0f6b50,#14304a)}
+.total p{margin:0;opacity:.85}.total strong{font-size:2.8rem;line-height:1.1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.alert{padding:12px 16px;margin:0 0 16px;border-radius:var(--r);background:var(--red-soft);color:var(--red);font-weight:600}
+.alert.soft{background:var(--amber-soft);color:var(--amber);font-weight:500}
+.alert ul{margin:6px 0 0;padding-left:20px}
+.notice{font-size:.85rem;color:var(--muted);border-top:1px solid var(--line);padding-top:12px;margin-top:16px}
+#toast{position:fixed;left:50%;bottom:24px;translate:-50% 12px;width:max-content;max-width:calc(100% - 32px);padding:12px 20px;border-radius:var(--r);background:var(--navy);color:#fff;box-shadow:var(--shm);opacity:0;pointer-events:none;z-index:20;transition:opacity .2s,translate .2s}
+#toast.show{opacity:1;translate:-50% 0}#toast.bad{background:var(--red);color:#fff}
+tfoot th{border-top:2px solid var(--text);background:var(--card);color:var(--text);font-size:.9rem;text-transform:none;letter-spacing:0}
+.report-table th{vertical-align:bottom}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{@page{size:landscape;margin:12mm}
+:root{--bg:#fff;--card:#fff;--text:#000;--muted:#333;--line:#bbb;--subtle:#eee}
+.top,.no-print,#toast{display:none!important}body{background:#fff;color:#000}
+.page{width:100%;padding:0;animation:none}.panel{border:0;padding:0;box-shadow:none}
+.table-wrap{overflow:visible;border:0}th,td{font-size:11pt;padding:6px 4px}.num{white-space:normal}}
+@media screen and (max-width:720px){
+.auth-card{grid-template-columns:1fr}.auth-side{padding:24px}.auth-side ul,.auth-side p{display:none}
+.auth-side h1{font-size:1.3rem;margin:12px 0 0}.auth-form{padding:24px}
+.top{padding:10px 16px}
+.top nav{position:fixed;left:0;right:0;bottom:0;z-index:6;margin:0;gap:0;overflow:visible;background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px))}
+.top nav a{flex:1;text-align:center;padding:8px 2px;font-size:.7rem;border-radius:var(--r);white-space:normal;line-height:1.2}
+.page{padding-bottom:100px}#toast{bottom:90px}
+.modules,.other,.variety-grid{grid-template-columns:1fr}.panel{padding:16px}.total strong{font-size:2.3rem}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript>Please enable JavaScript to use FarmSphere AI.</noscript>
+<script>
+/* ===== Data ===== */
+const FARMS = [
+  { id: 'dairy', name: 'Dairy Farm', icon: '🐄', unit: 'head', varieties: ['Cow', 'Buffalo', 'Jersey Cow', 'Holstein Friesian', 'Gir', 'Sahiwal'] },
+  { id: 'poultry', name: 'Poultry Farm', icon: '🐓', unit: 'birds', varieties: ['Hen / Chicken', 'Duck', 'Quail', 'Turkey', 'Goose', 'Emu'] },
+  { id: 'goat', name: 'Goat Farm', icon: '🐐', unit: 'goats', varieties: ['Boer', 'Jamunapari', 'Sirohi', 'Barbari'] },
+  { id: 'sheep', name: 'Sheep Farm', icon: '🐑', unit: 'sheep', varieties: ['Merino', 'Dorper', 'Rambouillet'] },
+  { id: 'pig', name: 'Pig Farm', icon: '🐖', unit: 'pigs', varieties: ['Large White Yorkshire', 'Landrace', 'Duroc'] },
+  { id: 'rabbit', name: 'Rabbit Farm', icon: '🐇', unit: 'rabbits', varieties: ['New Zealand White', 'Angora', 'Dutch'] },
+  { id: 'fish', name: 'Fish Farm', icon: '🐟', unit: 'fish', varieties: ['Rohu', 'Catla', 'Common Carp', 'Tilapia', 'Pangasius'] },
+  { id: 'other', name: 'Other Farm', icon: '🐾', unit: 'animals', varieties: [] }
+];
+const STOCK_UNITS = ['kg', 'g', 'quintal', 'tonne', 'litre', 'ml', 'bag', 'bundle', 'packet', 'piece'];
+
+/* ===== Store (localStorage with in-memory fallback and cache) ===== */
+const KEY = 'farmsphere.v1';
+let memory = null, cache = null;
+const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+const Store = {
+  all() {
+    if (memory) return memory;
+    if (cache) return cache;
+    try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.users) return (cache = d); } catch (e) { /* blocked or unreadable */ }
+    return { users: {}, session: null };
+  },
+  write(d) {
+    cache = d;
+    try { localStorage.setItem(KEY, JSON.stringify(d)); memory = null; return true; }
+    catch (e) { memory = d; toast('Browser storage is unavailable or full. Changes will be lost on reload.', true); return false; }
+  },
+  user() {
+    const d = this.all(), u = has(d.users, d.session) ? d.users[d.session] : null;
+    if (u) ['stock', 'stockLog', 'counts', 'care'].forEach(k => (u[k] = u[k] || {}));
+    return u;
+  },
+  update(fn) { const d = this.all(), u = this.user(); if (!u) return; fn(u); this.write(d); }
+};
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const num = n => Number(n).toLocaleString('en-IN', { maximumFractionDigits: 3 });
+const round = n => Math.round(n * 1000) / 1000;
+const isoDay = d => { d = new Date(d); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+const today = () => isoDay(new Date());
+const daysAgo = n => { const d = new Date(); d.setDate(d.getDate() - n); return isoDay(d); };
+const niceDate = s => new Date(s + 'T00:00:00').toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+const byDate = (a, b) => a.date.localeCompare(b.date);
+
+let toastTimer;
+function toast(msg, bad) {
+  const t = $('#toast'); t.textContent = msg; t.className = 'show' + (bad ? ' bad' : '');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.className = ''), 3500);
+}
+
+function groupsOf(user) {
+  const list = [];
+  FARMS.forEach(f => (user.farms?.[f.id]?.varieties || []).forEach(v => list.push({ id: `${f.id}:${v.toLowerCase()}`, farm: f, name: v })));
+  return list;
+}
+const currentGroup = user => { const g = groupsOf(user); return g.find(x => x.id === user.activeGroup) || g[0]; };
+const groupTabs = (user, a) => `<div class="tabs" role="group" aria-label="Choose animal group">${groupsOf(user).map(g =>
+  `<button type="button" data-group="${esc(g.id)}" aria-pressed="${g.id === a.id}" class="tab">${g.farm.icon} ${esc(g.name)}</button>`).join('')}</div>`;
+const bindGroupTabs = el => $$('[data-group]', el).forEach(b => (b.onclick = () => { Store.update(u => (u.activeGroup = b.dataset.group)); App.render(); }));
+const countOf = (user, gid) => (user.counts[gid] || []).reduce((s, r) => round(s + r.change), 0);
+
+function download(name, text, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function downloadCSV(name, table) {
+  const cell = v => { let s = String(v); if (typeof v !== 'number' && /^[=+\-@]/.test(s) && s !== '-') s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
+  download(name, '\ufeff' + table.map(r => r.map(cell).join(',')).join('\n'), 'text/csv');
+}
+
+/* ===== Auth (accounts are local to this device) ===== */
+async function hashPassword(password, salt) {
+  if (!window.crypto?.subtle) throw new Error('Open this site over https or localhost.');
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: enc.encode(salt), iterations: 100000, hash: 'SHA-256' }, key, 256);
+  return [...new Uint8Array(bits)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+function authView(el, mode) {
+  const reg = mode === 'register';
+  el.innerHTML = `
+  <main class="auth"><div class="auth-card">
+    <section class="auth-side">
+      <span class="pill">SMART LIVESTOCK PLATFORM</span>
+      <h1>Manage livestock better with FarmSphere AI</h1>
+      <p>Track feed stock, record animal counts and keep health records in one place.</p>
+      <ul><li><span>📦</span> Stock and inventory</li><li><span>🩺</span> Animal health care</li><li><span>🔢</span> Animal count records</li></ul>
+    </section>
+    <section class="auth-form">
+      <div class="brand">🌱 FarmSphere AI</div>
+      <h2>${reg ? 'Create your account' : 'Login to account'}</h2>
+      <form novalidate>
+        <label>Email address<input name="email" type="email" autocomplete="email" required placeholder="farmer@example.com"></label>
+        ${reg ? '<label>Username<input name="username" autocomplete="username" required minlength="3" maxlength="30"></label>' : ''}
+        <label>${reg ? 'Create a password' : 'Password'}<input name="password" type="password" required autocomplete="${reg ? 'new-password' : 'current-password'}"></label>
+        ${reg ? `<p class="hint">At least 8 characters. Choose a new one, not your email password.</p>
+        <label>Confirm password<input name="confirm" type="password" autocomplete="new-password" required></label>` : ''}
+        <label class="check"><input type="checkbox" id="showPw"> Show password</label>
+        <p class="error" role="alert"></p>
+        <button class="btn primary wide">${reg ? 'Register' : 'Login'}</button>
+      </form>
+      <p class="hint" style="margin:12px 0 0">Your account and records are stored only on this device. Password reset is not possible, so download a backup regularly.</p>
+      <p class="switch">${reg ? 'Already have an account? <a href="#login">Login</a>' : 'Don\'t have an account? <a href="#register">Register new account</a>'}</p>
+    </section>
+  </div></main>`;
+  const form = $('form', el), error = $('.error', el);
+  $('#showPw', el).onchange = e => $$('[name=password],[name=confirm]', el).forEach(i => (i.type = e.target.checked ? 'text' : 'password'));
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(form)), email = f.email.trim().toLowerCase(), fail = m => (error.textContent = m);
+    fail('');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail('Enter a valid email address.');
+    if (!f.password) return fail('Enter your password.');
+    const button = $('button.primary', form); button.disabled = true;
+    try {
+      const data = Store.all();
+      if (reg) {
+        const username = f.username.trim();
+        if (username.length < 3) return fail('Username needs at least 3 characters.');
+        if (f.password.length < 8) return fail('Password needs at least 8 characters.');
+        if (f.password !== f.confirm) return fail('Passwords do not match.');
+        if (has(data.users, email)) return fail('An account with this email already exists. Please log in.');
+        const salt = uid() + uid();
+        data.users[email] = { email, username, salt, hash: await hashPassword(f.password, salt), farms: null, stock: {}, stockLog: {}, counts: {}, care: {} };
+        Store.write(data); toast('Account created. Please log in.'); location.hash = '#login';
+      } else {
+        const u = has(data.users, email) ? data.users[email] : null;
+        if (!u || u.hash !== await hashPassword(f.password, u.salt)) return fail('Email or password is incorrect.');
+        data.session = email; Store.write(data);
+        location.hash = u.farms ? '#dashboard' : '#farms';
+      }
+    } catch (err) { fail(err.message); } finally { button.disabled = false; }
+  };
+}
+
+/* ===== Farm selection ===== */
+let draft = null;
+function farmsView(el) {
+  const user = Store.user();
+  if (!draft) draft = { step: 1, typed: {}, farms: JSON.parse(JSON.stringify(user.farms || {})) };
+  const chosen = FARMS.filter(f => draft.farms[f.id]);
+
+  if (draft.step === 1) {
+    el.innerHTML = `<section class="panel narrow"><p class="step">Step 1 of 2</p><h1>Choose your farm type</h1><p class="muted">You can select more than one.</p>
+      <div class="farm-grid">${FARMS.map(f => `<button type="button" class="farm" data-farm="${f.id}" aria-pressed="${!!draft.farms[f.id]}"><span class="emoji">${f.icon}</span>${f.name}</button>`).join('')}</div>
+      <p class="error" role="alert"></p><button class="btn primary wide" id="next">Continue</button></section>`;
+    $$('[data-farm]', el).forEach(b => (b.onclick = () => {
+      const id = b.dataset.farm;
+      if (draft.farms[id]) delete draft.farms[id]; else draft.farms[id] = { varieties: [] };
+      b.setAttribute('aria-pressed', !!draft.farms[id]);
+    }));
+    $('#next', el).onclick = () => {
+      if (!Object.keys(draft.farms).length) return ($('.error', el).textContent = 'Select at least one farm type.');
+      draft.step = 2; App.render(); scrollTo(0, 0);
+    };
+    return;
+  }
+
+  el.innerHTML = `<section class="panel narrow"><p class="step">Step 2 of 2</p><h1>Choose your animals and varieties</h1><form>${chosen.map(f => {
+    const sel = draft.farms[f.id].varieties, all = [...f.varieties, ...sel.filter(v => !f.varieties.includes(v))], t = draft.typed[f.id] || ['', ''];
+    return `<fieldset data-farm="${f.id}"><legend>${f.icon} ${f.name}</legend>
+      <div class="variety-grid">${all.map(v => `<label class="check"><input type="checkbox" value="${esc(v)}" ${sel.includes(v) ? 'checked' : ''}> ${esc(v)}</label>`).join('')}</div>
+      <div class="other"><label>${f.id === 'other' ? 'Farm or animal name in English' : 'Other variety (not listed)'}<input class="other-en" maxlength="40" value="${esc(t[0])}"></label>
+      <label>தமிழில் பெயர் (optional)<input class="other-ta" lang="ta" maxlength="40" value="${esc(t[1])}"></label>
+      <button type="button" class="btn add-other">Add</button></div></fieldset>`;
+  }).join('')}<p class="error" role="alert"></p>
+    <div class="row"><button type="button" class="btn" id="back">Back</button><button class="btn primary grow">Submit and continue</button></div></form></section>`;
+
+  const collect = () => $$('fieldset', el).forEach(fs => (draft.farms[fs.dataset.farm].varieties = $$('input[type=checkbox]:checked', fs).map(i => i.value)));
+  const remember = () => $$('fieldset', el).forEach(fs => (draft.typed[fs.dataset.farm] = [$('.other-en', fs).value, $('.other-ta', fs).value]));
+  const addOther = fs => {
+    const en = $('.other-en', fs).value.trim(), ta = $('.other-ta', fs).value.trim(), name = en && ta ? `${en} (${ta})` : en || ta;
+    if (!name) return false;
+    const list = draft.farms[fs.dataset.farm].varieties;
+    if (!list.some(v => v.toLowerCase() === name.toLowerCase())) list.push(name);
+    return true;
+  };
+  $$('.add-other', el).forEach(b => (b.onclick = () => {
+    const fs = b.closest('fieldset'); collect();
+    if (!addOther(fs)) return toast('Type a name first.', true);
+    remember(); draft.typed[fs.dataset.farm] = ['', '']; const y = scrollY; App.render(); scrollTo(0, y);
+  }));
+  $$('.other input', el).forEach(i => (i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('.add-other', i.closest('fieldset')).click(); } }));
+  $('#back', el).onclick = () => { collect(); remember(); draft.step = 1; App.render(); scrollTo(0, 0); };
+  $('form', el).onsubmit = e => {
+    e.preventDefault(); collect(); $$('fieldset', el).forEach(addOther);
+    const empty = chosen.find(f => !draft.farms[f.id].varieties.length);
+    if (empty) return ($('.error', el).textContent = `Select or add at least one variety for ${empty.name}.`);
+    Store.update(u => (u.farms = draft.farms)); draft = null;
+    toast('Farm selection saved.'); location.hash = '#dashboard';
+  };
+}
+
+/* ===== Stock ===== */
+function stockView(el) {
+  const user = Store.user(), g = currentGroup(user), items = user.stock[g.id] || [], log = user.stockLog[g.id] || [];
+  el.innerHTML = `<h1>Stock and inventory</h1>${groupTabs(user, g)}
+    <section class="panel"><h2>Add a food or supply item for ${esc(g.name)}</h2>
+      <form id="addItem" class="grid-form">
+        <label>Product name<input name="name" required maxlength="60" placeholder="e.g. Dry fodder"></label>
+        <label>Company / brand (optional)<input name="brand" maxlength="60"></label>
+        <label>Quantity<input name="qty" type="number" min="0" step="0.001" required></label>
+        <label>Unit<select name="unit">${STOCK_UNITS.map(u => `<option>${u}</option>`).join('')}</select></label>
+        <label>Warn when at or below (optional)<input name="low" type="number" min="0" step="0.001"></label>
+        <button class="btn primary">Add item</button></form></section>
+    <section class="panel"><h2>Available stock</h2>
+      ${items.length ? `<div class="table-wrap"><table><thead><tr><th>Food item</th><th class="num">Available</th><th>Update quantity</th><th></th></tr></thead>
+      <tbody>${items.map(i => `<tr data-id="${i.id}"><td><strong>${esc(i.name)}</strong>${i.brand ? `<br><small>${esc(i.brand)}</small>` : ''}</td>
+        <td class="num">${num(i.qty)} ${esc(i.unit)}${i.low != null && i.qty <= i.low ? '<br><span class="badge warn">Low stock</span>' : ''}</td>
+        <td><div class="adjust"><input type="number" min="0" step="0.001" aria-label="Amount of ${esc(i.name)}" placeholder="Amount">
+          <button class="btn minus" data-act="use">− Used</button><button class="btn plus" data-act="add">+ Add</button></div></td>
+        <td><button class="link danger" data-act="delete">Delete</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">No items yet. Add your first item above.</p>'}</section>
+    <section class="panel"><h2>Recent stock changes</h2>
+      ${log.length ? `<div class="table-wrap"><table><thead><tr><th>Date</th><th>Item</th><th class="num">Change</th><th class="num">Balance</th></tr></thead>
+      <tbody>${log.slice(-20).reverse().map(l => `<tr><td>${niceDate(l.date)}</td><td>${esc(l.item)}</td><td class="num ${l.change < 0 ? 'down' : 'up'}">${l.change > 0 ? '+' : ''}${num(l.change)} ${esc(l.unit)}</td><td class="num">${num(l.balance)} ${esc(l.unit)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">Changes will appear here.</p>'}</section>`;
+  bindGroupTabs(el);
+
+  const addLog = (u, item, change) => {
+    const L = (u.stockLog[g.id] = u.stockLog[g.id] || []);
+    L.push({ id: item.id, date: today(), item: item.brand ? `${item.name} (${item.brand})` : item.name, change, balance: item.qty, unit: item.unit });
+    if (L.length > 300) L.splice(0, L.length - 300); // keep storage small
+  };
+  $('#addItem', el).onsubmit = e => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.target)), name = f.name.trim(), brand = f.brand.trim(), qty = Number(f.qty);
+    if (!name || f.qty === '' || qty < 0) return toast('Enter a product name and a quantity of 0 or more.', true);
+    if (items.some(i => i.name.toLowerCase() === name.toLowerCase() && (i.brand || '').toLowerCase() === brand.toLowerCase()))
+      return toast('This item is already listed. Use "+ Add" to increase it.', true);
+    Store.update(u => {
+      const item = { id: uid(), name, brand, qty: round(qty), unit: f.unit, low: f.low === '' ? null : round(Number(f.low)) };
+      (u.stock[g.id] = u.stock[g.id] || []).push(item); addLog(u, item, item.qty);
+    });
+    toast(`${name} added.`); App.render();
+  };
+  $$('tr[data-id] [data-act]', el).forEach(b => (b.onclick = () => {
+    const row = b.closest('tr'), id = row.dataset.id, act = b.dataset.act, item = items.find(i => i.id === id);
+    if (act === 'delete') {
+      if (!confirm(`Delete ${item.name} from stock?`)) return;
+      Store.update(u => (u.stock[g.id] = u.stock[g.id].filter(i => i.id !== id)));
+    } else {
+      const amount = round(Number($('input', row).value));
+      if (!(amount > 0)) return toast('Enter an amount greater than 0.', true);
+      if (act === 'use' && amount > item.qty) return toast(`Only ${num(item.qty)} ${item.unit} available.`, true);
+      Store.update(u => { const it = u.stock[g.id].find(i => i.id === id), c = act === 'use' ? -amount : amount; it.qty = round(it.qty + c); addLog(u, it, c); });
+      toast('Stock updated.');
+    }
+    App.render();
+  }));
+}
+
+/* ===== Health care ===== */
+const CARE_TYPES = ['Check-up', 'Vaccination', 'Deworming', 'Illness', 'Injury', 'Vet visit', 'Other'];
+const NOTICE = 'Basic care tips only. They do not replace a veterinarian.';
+const VET_ADVICE = 'Call a veterinarian immediately for breathing difficulty, collapse, heavy bleeding, seizures, bloating, suspected poisoning, or several animals falling sick. Also call if signs last more than a day or get worse.';
+const RULES = [
+  { name: 'Fever', concerns: 'Possible infection (viral, bacterial or parasite-borne) or heat stress.', care: ['Move the animal to a shaded, well-ventilated place.', 'Offer clean drinking water freely.', 'Keep it apart from healthy animals.', 'If you can take its temperature safely, note it with the time.'] },
+  { name: 'Loss of appetite', concerns: 'Digestive upset, spoiled or suddenly changed feed, fever, mouth injury or parasites.', care: ['Check feed and water for mould, spoilage or contamination.', 'Offer fresh, familiar feed; do not force-feed.', 'Look for mouth sores and note dung or dropping changes.'] },
+  { name: 'Difficulty in walking', concerns: 'Injury, hoof or foot infection, joint problem or nutritional deficiency.', care: ['Rest the animal on dry, soft, non-slip ground.', 'Look for wounds, thorns or swelling without forcing the limb.', 'Bring feed and water close to it.'] },
+  { name: 'Diarrhoea', concerns: 'Gut infection, parasites or a sudden feed change. Dehydration is a key risk, especially in young animals.', care: ['Keep clean water available at all times.', 'Isolate the animal and clean the soiled area.', 'Remove suspect feed and keep a sample.'] },
+  { name: 'Cough or breathing signs', concerns: 'Respiratory infection, dust or ammonia irritation, or heat stress.', care: ['Improve ventilation and reduce dust.', 'Separate affected animals.', 'Avoid driving or exerting the animal.'] },
+  { name: 'Swollen belly', urgent: true, concerns: 'Possible bloat, which can become fatal quickly in cattle, buffalo, sheep and goats.', care: ['Call a veterinarian now.', 'Remove feed.', 'Keep the animal standing and calm. Do not pour anything into its mouth.'] },
+  { name: 'Skin problem or wound', concerns: 'Injury, external parasites, fungal or bacterial skin infection, or a contagious blister disease.', care: ['Press a clean cloth firmly on any bleeding.', 'Rinse dirt off gently with clean water.', 'Keep flies away and isolate if blisters or spreading patches appear.'] },
+  { name: 'Unusual behaviour or weakness', concerns: 'Pain, fever, poisoning, nervous system disease or general illness.', care: ['Keep it in a quiet, safe pen and watch closely.', 'Check for access to poisonous plants or chemicals.', 'Handle with care; sudden aggression with drooling can mean rabies, so do not touch its mouth.'] },
+  { name: 'Udder or milk problem', concerns: 'Possible mastitis (udder infection) or udder injury.', care: ['Keep the udder and bedding clean and dry.', 'Milk the affected animal last and wash your hands.', 'Do not mix abnormal milk with good milk.'] },
+  { name: 'Fish stress signs', concerns: 'Low dissolved oxygen, poor water quality, parasites or infection.', care: ['Increase aeration.', 'Pause feeding and test the water.', 'Remove dead fish promptly.'] }
+];
+function dueList(user) {
+  return groupsOf(user).flatMap(g => {
+    const latest = {};
+    [...(user.care[g.id] || [])].sort(byDate).forEach(r => (latest[r.type] = r));
+    return Object.values(latest).filter(r => r.next).map(r => ({ g, r }));
+  }).sort((a, b) => a.r.next.localeCompare(b.r.next));
+}
+const dueBadge = d => d < today() ? '<span class="badge late">Overdue</span>' : d === today() ? '<span class="badge warn">Due today</span>' : '';
+
+function healthView(el) {
+  const user = Store.user(), g = currentGroup(user), records = [...(user.care[g.id] || [])].sort((a, b) => b.date.localeCompare(a.date)), due = dueList(user);
+  el.innerHTML = `<h1>Animal health care</h1>${groupTabs(user, g)}
+    <section class="panel"><h2>Add a health record for ${esc(g.name)}</h2>
+      <form id="care" class="grid-form">
+        <label>Date<input type="date" name="date" value="${today()}" max="${today()}" required></label>
+        <label>Type<select name="type">${CARE_TYPES.map(t => `<option>${t}</option>`).join('')}</select></label>
+        <label>Number of animals<input type="number" name="count" min="1" step="1" value="1" required></label>
+        <label>Problem or reason<input name="problem" maxlength="150" required placeholder="e.g. Fever, yearly vaccine"></label>
+        <label>Care or treatment given (optional)<input name="treatment" maxlength="200" placeholder="As advised by your vet"></label>
+        <label>Veterinarian (optional)<input name="vet" maxlength="60"></label>
+        <label>Next due date (optional)<input type="date" name="next"></label>
+        <button class="btn primary">Save record</button></form></section>
+    <section class="panel"><h2>Due dates (all animals)</h2>
+      ${due.length ? `<div class="table-wrap"><table><thead><tr><th>Due date</th><th>Animal</th><th>Type</th><th>Reason</th></tr></thead>
+      <tbody>${due.map(({ g, r }) => `<tr><td>${niceDate(r.next)} ${dueBadge(r.next)}</td><td>${esc(g.name)}</td><td>${esc(r.type)}</td><td>${esc(r.problem)}</td></tr>`).join('')}</tbody></table></div>
+      <p class="hint" style="margin-top:10px">A reminder clears when you save a newer record of the same type for that animal.</p>` : '<p class="empty">No upcoming dates.</p>'}</section>
+    <section class="panel"><div class="row between"><h2>Health history of ${esc(g.name)}</h2>${records.length ? '<button class="btn" id="csv">Download CSV</button>' : ''}</div>
+      ${records.length ? `<div class="table-wrap"><table><thead><tr><th>Date</th><th>Type</th><th class="num">Animals</th><th>Details</th><th></th></tr></thead>
+      <tbody>${records.map(r => `<tr><td>${niceDate(r.date)}</td><td>${esc(r.type)}</td><td class="num">${num(r.count)}</td>
+        <td><strong>${esc(r.problem)}</strong>${r.treatment ? `<br><small>Care: ${esc(r.treatment)}</small>` : ''}${r.vet ? `<br><small>Vet: ${esc(r.vet)}</small>` : ''}${r.next ? `<br><small>Next: ${niceDate(r.next)}</small>` : ''}</td>
+        <td><button class="link danger" data-delete="${r.id}">Delete</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">No health records yet.</p>'}</section>
+    <section class="panel"><h2>Basic care tips</h2>
+      <label>Choose a problem<select id="tip"><option value="">Select</option>${RULES.map((r, i) => `<option value="${i}">${r.name}</option>`).join('')}</select></label>
+      <div id="tipText" aria-live="polite"></div><p class="notice">${NOTICE} ${VET_ADVICE}</p></section>`;
+  bindGroupTabs(el);
+  $('#care', el).onsubmit = e => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.target)), count = Number(f.count), problem = f.problem.trim();
+    if (!f.date || f.date > today() || !problem || !Number.isInteger(count) || count < 1) return toast('Enter a valid date, number of animals and reason.', true);
+    if (f.next && f.next <= f.date) return toast('The next due date must be after the record date.', true);
+    Store.update(u => (u.care[g.id] = u.care[g.id] || []).push({ id: uid(), date: f.date, type: f.type, count, problem, treatment: f.treatment.trim(), vet: f.vet.trim(), next: f.next }));
+    toast('Health record saved.'); App.render();
+  };
+  $$('[data-delete]', el).forEach(b => (b.onclick = () => {
+    if (!confirm('Delete this health record?')) return;
+    Store.update(u => (u.care[g.id] = u.care[g.id].filter(r => r.id !== b.dataset.delete))); App.render();
+  }));
+  const csv = $('#csv', el);
+  if (csv) csv.onclick = () => downloadCSV('health-records.csv', [['Date', 'Animal', 'Type', 'Number', 'Reason', 'Care given', 'Veterinarian', 'Next due'], ...records.map(r => [r.date, g.name, r.type, r.count, r.problem, r.treatment, r.vet, r.next])]);
+  $('#tip', el).onchange = e => {
+    const r = RULES[e.target.value];
+    $('#tipText', el).innerHTML = r ? `${r.urgent ? '<div class="alert" style="margin-top:12px">Urgent: contact a veterinarian now.</div>' : ''}<h3>Possible concerns</h3><p>${esc(r.concerns)}</p><h3>Safe care</h3><ul>${r.care.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : '';
+  };
+}
+
+/* ===== Animal count ===== */
+const REASONS = { add: ['Purchased', 'Born / hatched', 'Other addition'], remove: ['Died', 'Sold', 'Missing', 'Other reduction'] };
+const goesNegative = list => { let t = 0; return [...list].sort(byDate).some(r => (t += r.change) < 0); };
+
+function countView(el) {
+  const user = Store.user(), g = currentGroup(user), records = user.counts[g.id] || [], total = countOf(user, g.id), unit = g.farm.unit;
+  let running = 0;
+  const rows = [...records].sort(byDate).map(r => ({ ...r, total: (running += r.change) })), days = {};
+  rows.forEach(r => {
+    const d = (days[r.date] = days[r.date] || { in: 0, out: 0, close: 0 });
+    if (r.reason !== 'Initial count') r.change > 0 ? (d.in += r.change) : (d.out -= r.change);
+    d.close = r.total;
+  });
+  el.innerHTML = `<h1>Animal count</h1>${groupTabs(user, g)}
+    <section class="panel total"><span class="emoji">${g.farm.icon}</span><div><p>Current population of ${esc(g.name)}</p><strong>${num(total)}</strong> <span>${unit}</span></div></section>
+    <section class="panel">${records.length ? `<h2>Record a change</h2>
+      <form id="change" class="grid-form">
+        <label>Type<select name="type"><option value="remove">Decrease</option><option value="add">Increase</option></select></label>
+        <label>Reason<select name="reason"></select></label>
+        <label>Number of ${unit}<input name="qty" type="number" min="1" step="1" required></label>
+        <label>Date<input name="date" type="date" value="${today()}" max="${today()}" required></label>
+        <label>Note (optional)<input name="note" maxlength="100"></label>
+        <button class="btn primary">Save record</button></form>` : `<h2>Enter the initial count</h2>
+      <form id="initial" class="grid-form">
+        <label>How many ${unit} do you have?<input name="qty" type="number" min="0" step="1" required></label>
+        <label>Date<input name="date" type="date" value="${today()}" max="${today()}" required></label>
+        <button class="btn primary">Set initial count</button></form>`}</section>
+    ${records.length ? `<section class="panel"><h2>Daily summary</h2><div class="table-wrap"><table><thead><tr><th>Date</th><th class="num">Increase</th><th class="num">Decrease</th><th class="num">End of day total</th></tr></thead>
+      <tbody>${Object.entries(days).reverse().map(([date, d]) => `<tr><td>${niceDate(date)}</td><td class="num up">+${num(d.in)}</td><td class="num down">−${num(d.out)}</td><td class="num">${num(d.close)}</td></tr>`).join('')}</tbody></table></div></section>
+    <section class="panel"><div class="row between"><h2>All records</h2><button class="btn" id="csv">Download CSV</button></div>
+      <div class="table-wrap"><table><thead><tr><th>Date</th><th>Activity</th><th class="num">Quantity</th><th class="num">Total</th></tr></thead>
+      <tbody>${rows.map(r => `<tr><td>${niceDate(r.date)}</td><td>${esc(r.reason)}${r.note ? `<br><small>${esc(r.note)}</small>` : ''}</td><td class="num ${r.change < 0 ? 'down' : 'up'}">${r.change >= 0 ? '+' : '−'}${num(Math.abs(r.change))}</td><td class="num">${num(r.total)}</td></tr>`).join('')}</tbody></table></div>
+      <button class="link danger" id="undo">Undo last saved entry</button></section>` : ''}`;
+  bindGroupTabs(el);
+  const whole = v => v !== '' && Number.isInteger(Number(v));
+  const save = rec => {
+    if (goesNegative([...records, rec])) return toast('This would make the count go below zero on that date.', true);
+    Store.update(u => (u.counts[g.id] = [...records, rec])); toast('Count updated.'); App.render();
+  };
+  const initial = $('#initial', el);
+  if (initial) initial.onsubmit = e => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(initial));
+    if (!whole(f.qty) || f.qty < 0 || !f.date || f.date > today()) return toast('Enter a whole number and a valid date.', true);
+    save({ date: f.date, change: Number(f.qty), reason: 'Initial count', note: '' });
+  };
+  const change = $('#change', el);
+  if (change) {
+    const type = change.elements.type, reason = change.elements.reason;
+    const fill = () => (reason.innerHTML = REASONS[type.value].map(r => `<option>${r}</option>`).join(''));
+    type.onchange = fill; fill();
+    change.onsubmit = e => {
+      e.preventDefault();
+      const f = Object.fromEntries(new FormData(change)), start = records.find(r => r.reason === 'Initial count');
+      if (!whole(f.qty) || f.qty < 1 || !f.date || f.date > today()) return toast('Enter a whole number of 1 or more and a valid date.', true);
+      if (start && f.date < start.date) return toast(`Date cannot be before the initial count (${niceDate(start.date)}).`, true);
+      save({ date: f.date, change: f.type === 'add' ? Number(f.qty) : -Number(f.qty), reason: f.reason, note: f.note.trim() });
+    };
+    $('#undo', el).onclick = () => {
+      const rest = records.slice(0, -1);
+      if (goesNegative(rest)) return toast('Cannot undo: later entries depend on it. Undo those first.', true);
+      if (!confirm('Remove the last saved entry?')) return;
+      Store.update(u => (u.counts[g.id] = rest)); App.render();
+    };
+    $('#csv', el).onclick = () => downloadCSV(`${g.name.replace(/[^\p{L}\p{M}\p{N}]+/gu, '-')}-count.csv`, [['Date', 'Activity', 'Note', 'Change', 'Total'], ...rows.map(r => [r.date, r.reason, r.note, r.change, r.total])]);
+  }
+}
+
+/* ===== Reports ===== */
+const REPORTS = [['daily', 'Daily deaths'], ['monthly', 'Monthly deaths'], ['animals', 'Total animals'], ['food', 'Food stock']];
+let RF = null;
+const monthName = m => new Date(m + '-01T00:00:00').toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+const sum = l => l.reduce((s, n) => round(s + n), 0);
+
+function reportGroups(user) {
+  const list = groupsOf(user);
+  new Set([...Object.keys(user.counts), ...Object.keys(user.stock), ...Object.keys(user.stockLog)]).forEach(id => {
+    const farm = FARMS.find(f => id.startsWith(f.id + ':'));
+    if (farm && (user.counts[id]?.length || user.stock[id]?.length || user.stockLog[id]?.length) && !list.some(g => g.id === id))
+      list.push({ id, farm, name: `${id.slice(farm.id.length + 1)} (removed)` });
+  });
+  return list;
+}
+function build(type, user, groups, from, to) {
+  if (type === 'daily' || type === 'monthly') {
+    const len = type === 'daily' ? 10 : 7, daily = len === 10, map = {};
+    groups.forEach(g => (user.counts[g.id] || []).filter(r => r.reason === 'Died' && r.date >= from && r.date <= to).forEach(r => {
+      const p = r.date.slice(0, len), x = (map[p + '|' + g.name] = map[p + '|' + g.name] || { p, g: g.name, d: 0, notes: [], days: new Set() });
+      x.d -= r.change; x.days.add(r.date); if (r.note) x.notes.push(r.note);
+    }));
+    const list = Object.values(map).sort((a, b) => b.p.localeCompare(a.p) || a.g.localeCompare(b.g));
+    return { head: daily ? ['Date', 'Animal', 'Notes', 'Deaths'] : ['Month', 'Animal', 'Days with deaths', 'Deaths'], text: daily ? 3 : 2,
+      rows: list.map(x => [daily ? niceDate(x.p) : monthName(x.p), x.g, daily ? x.notes.join('; ') : x.days.size, x.d]), foot: ['Total', '', '', sum(list.map(x => x.d))] };
+  }
+  if (type === 'animals') {
+    const rows = groups.filter(g => user.counts[g.id]?.length || !g.name.endsWith('(removed)')).map(g => {
+      const all = user.counts[g.id] || [], during = all.filter(r => r.date >= from && r.date <= to);
+      const tot = rs => sum(during.filter(r => rs.includes(r.reason)).map(r => Math.abs(r.change)));
+      return [g.name, g.farm.name, sum(all.filter(r => r.date < from).map(r => r.change)), tot(['Initial count']), tot(REASONS.add), tot(['Died']), tot(['Sold']), tot(['Missing', 'Other reduction']), sum(all.filter(r => r.date <= to).map(r => r.change))];
+    });
+    return { head: ['Animal', 'Farm', 'Opening', 'Initial entry', 'Added', 'Died', 'Sold', 'Missing / other', 'Closing total'], text: 2, rows, foot: ['All animals', '', ...[2, 3, 4, 5, 6, 7, 8].map(i => sum(rows.map(r => r[i])))] };
+  }
+  const rows = groups.flatMap(g => {
+    const log = user.stockLog[g.id] || [], label = i => (i.brand ? `${i.name} (${i.brand})` : i.name);
+    return (user.stock[g.id] || []).map(i => {
+      const mine = log.filter(l => (l.id ? l.id === i.id : l.item === label(i) && l.unit === i.unit)), during = mine.filter(l => l.date >= from && l.date <= to);
+      const close = round(i.qty - sum(mine.filter(l => l.date > to).map(l => l.change)));
+      return [g.name, i.name, i.brand || '-', i.unit, sum(during.filter(l => l.change > 0).map(l => l.change)), sum(during.filter(l => l.change < 0).map(l => -l.change)), close, i.low != null && close <= i.low ? 'Low stock' : 'OK'];
+    });
+  });
+  return { head: ['Animal', 'Food item', 'Brand', 'Unit', 'Added', 'Used', 'Closing stock', 'Status'], text: 4, rows, foot: null };
+}
+function reportsView(el) {
+  const user = Store.user(), groups = reportGroups(user);
+  RF = RF || { type: 'daily', from: today().slice(0, 8) + '01', to: today(), group: '' };
+  const f = RF; if (f.group && !groups.some(g => g.id === f.group)) f.group = '';
+  const chosen = f.group ? groups.filter(g => g.id === f.group) : groups, r = build(f.type, user, chosen, f.from, f.to);
+  const cell = (v, i, tag = 'td') => `<${tag}${i >= r.text && typeof v !== 'string' ? ' class="num"' : ''}>${typeof v === 'number' ? num(v) : esc(v)}</${tag}>`;
+  el.innerHTML = `<h1>Reports</h1>
+    <div class="tabs no-print" role="group" aria-label="Choose report">${REPORTS.map(([id, n]) => `<button type="button" class="tab" data-report="${id}" aria-pressed="${id === f.type}">${n}</button>`).join('')}</div>
+    <section class="panel no-print"><form class="grid-form" id="filter">
+      <label>From<input type="date" name="from" value="${f.from}" max="${today()}" required></label>
+      <label>To<input type="date" name="to" value="${f.to}" max="${today()}" required></label>
+      <label>Animal<select name="group"><option value="">All animals</option>${groups.map(g => `<option value="${esc(g.id)}" ${g.id === f.group ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}</select></label></form>
+      <div class="row">${[['today', 'Today'], ['month', 'This month'], ['year', 'This year'], ['all', 'All time']].map(([k, n]) => `<button type="button" class="btn" data-range="${k}">${n}</button>`).join('')}</div></section>
+    <section class="panel"><div class="row between"><div><h2>${REPORTS.find(x => x[0] === f.type)[1]} report</h2>
+      <p class="muted" style="margin:0">${niceDate(f.from)} to ${niceDate(f.to)}. ${f.group ? esc(chosen[0].name) : 'All animals'}. ${esc(user.username)}</p></div>
+      <div class="row no-print" style="margin:0"><button type="button" class="btn" id="csv">Download CSV</button><button type="button" class="btn primary" id="print">Print / Save PDF</button></div></div>
+      ${r.rows.length ? `<div class="table-wrap"><table class="report-table"><thead><tr>${r.head.map((v, i) => `<th${i >= r.text && !(f.type === 'food' && i === 7) ? ' class="num"' : ''}>${v}</th>`).join('')}</tr></thead>
+      <tbody>${r.rows.map(row => `<tr>${row.map((v, i) => cell(v, i)).join('')}</tr>`).join('')}</tbody>
+      ${r.foot ? `<tfoot><tr>${r.foot.map((v, i) => cell(v, i, 'th')).join('')}</tr></tfoot>` : ''}</table></div>` : `<p class="empty">${f.type === 'food' ? 'No food items recorded yet. Add them on the Stock page.' : f.type === 'animals' ? 'No animals recorded yet.' : 'No deaths recorded for this period.'}</p>`}</section>`;
+  $$('[data-report]', el).forEach(b => (b.onclick = () => { f.type = b.dataset.report; App.render(); }));
+  $$('[data-range]', el).forEach(b => (b.onclick = () => {
+    const t = today(), first = groups.flatMap(g => [...(user.counts[g.id] || []), ...(user.stockLog[g.id] || [])].map(x => x.date)).sort()[0];
+    f.to = t; f.from = { today: t, month: t.slice(0, 8) + '01', year: t.slice(0, 5) + '01-01', all: first || t }[b.dataset.range]; App.render();
+  }));
+  $('#filter', el).onchange = e => {
+    const { from, to, group } = Object.fromEntries(new FormData(e.currentTarget));
+    if (!from || !to || from > to || to > today()) return toast('Choose a "From" date on or before the "To" date, not in the future.', true);
+    Object.assign(f, { from, to, group }); App.render();
+  };
+  $('#print', el).onclick = () => print();
+  $('#csv', el).onclick = () => {
+    if (!r.rows.length) return toast('There is nothing to download for this period.', true);
+    downloadCSV(`${f.type}-report-${f.from}-to-${f.to}.csv`, [r.head, ...r.rows, ...(r.foot ? [r.foot] : [])]);
+  };
+}
+
+/* ===== Backup and restore ===== */
+function backupView(el) {
+  const user = Store.user(), ok = o => o && typeof o === 'object';
+  el.innerHTML = `<h1>Backup and restore</h1>
+    <section class="panel"><h2>Download a backup</h2><p class="muted">Your records live only in this browser. Clearing browser data or changing phones erases them. Save a backup file often and keep it somewhere safe.</p>
+      <button class="btn primary" id="exp">Download backup (JSON)</button></section>
+    <section class="panel"><h2>Restore from a backup</h2><p class="muted">This replaces the records of the current account with the backup file.</p>
+      <label>Backup file<input type="file" id="imp" accept=".json,application/json"></label></section>`;
+  $('#exp', el).onclick = () => {
+    const { farms, stock, stockLog, counts, care } = user;
+    download(`farmsphere-backup-${today()}.json`, JSON.stringify({ app: 'farmsphere', version: 1, saved: today(), data: { farms, stock, stockLog, counts, care } }), 'application/json');
+    toast('Backup downloaded.');
+  };
+  $('#imp', el).onchange = async e => {
+    const file = e.target.files[0]; if (!file) return;
+    try {
+      const j = JSON.parse(await file.text()), d = j && j.app === 'farmsphere' && j.data;
+      if (!d || !ok(d.counts) || !ok(d.stock) || !ok(d.care) || (d.farms && !ok(d.farms)) || (d.stockLog && !ok(d.stockLog))) throw new Error('bad');
+      if (!confirm('Replace all current records with this backup?')) { e.target.value = ''; return; }
+      Store.update(u => { u.farms = d.farms || null; u.stock = d.stock; u.stockLog = d.stockLog || {}; u.counts = d.counts; u.care = d.care; u.activeGroup = null; });
+      toast('Backup restored.'); location.hash = '#dashboard'; App.render();
+    } catch (err) { toast('That file is not a valid FarmSphere backup.', true); e.target.value = ''; }
+  };
+}
+
+/* ===== Dashboard and smart insights (rule-based) ===== */
+function insights(user) {
+  const out = [], w1 = daysAgo(7), w0 = daysAgo(37), f14 = daysAgo(14);
+  groupsOf(user).forEach(g => {
+    const deaths = (user.counts[g.id] || []).filter(r => r.reason === 'Died');
+    const recent = sum(deaths.filter(r => r.date > w1).map(r => -r.change)), before = sum(deaths.filter(r => r.date > w0 && r.date <= w1).map(r => -r.change)), weekly = before * 7 / 30;
+    if (recent >= 3 && recent >= 2 * weekly) out.push(`${num(recent)} ${g.name} died in the last 7 days${weekly ? `, about ${num(round(recent / weekly))}× your usual weekly rate` : ''}. Check feed, water and housing, and consider calling a veterinarian.`);
+    (user.stock[g.id] || []).forEach(i => {
+      const used = sum((user.stockLog[g.id] || []).filter(l => l.id === i.id && l.change < 0 && l.date > f14).map(l => -l.change)) / 14;
+      if (used > 0 && i.qty / used <= 7) out.push(`${i.name} for ${g.name} may run out in about ${Math.max(1, Math.ceil(i.qty / used))} day(s) at your recent usage.`);
+    });
+  });
+  return out;
+}
+function dashboardView(el) {
+  const user = Store.user(), groups = groupsOf(user), tips = insights(user);
+  const low = groups.flatMap(g => (user.stock[g.id] || []).filter(i => i.low != null && i.qty <= i.low).map(i => ({ g, i })));
+  el.innerHTML = `<h1>Welcome, ${esc(user.username)}</h1>
+    <div class="modules">
+      <a href="#stock" class="module"><span class="emoji">📦</span><h2>Stock and inventory</h2><p>Items recorded: ${num(groups.reduce((n, g) => n + (user.stock[g.id] || []).length, 0))}</p></a>
+      <a href="#health" class="module"><span class="emoji">🩺</span><h2>Health care</h2><p>Dues today or overdue: ${dueList(user).filter(d => d.r.next <= today()).length}</p></a>
+      <a href="#count" class="module"><span class="emoji">🔢</span><h2>Animal count</h2><p>Record additions and reductions</p></a>
+      <a href="#reports" class="module"><span class="emoji">📊</span><h2>Reports</h2><p>Deaths, animals and food stock</p></a></div>
+    ${tips.length ? `<div class="alert soft"><strong>Smart insights</strong><ul>${tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>` : ''}
+    ${low.length ? `<div class="alert soft"><strong>Low stock:</strong> ${low.map(({ g, i }) => `${esc(i.name)} for ${esc(g.name)} (${num(i.qty)} ${esc(i.unit)})`).join(', ')}</div>` : ''}
+    <section class="panel"><div class="row between"><h2>Your animals</h2><a class="btn" href="#farms">Edit farm selection</a></div>
+      <div class="animals">${groups.map(g => `<div class="animal"><span class="emoji">${g.farm.icon}</span><div><strong>${esc(g.name)}</strong><small>${g.farm.name}</small>
+        <p>${user.counts[g.id]?.length ? `${num(countOf(user, g.id))} ${g.farm.unit}` : 'Count not entered'}</p></div></div>`).join('')}</div></section>`;
+}
+
+/* ===== Router ===== */
+const App = {
+  last: null,
+  views: { dashboard: dashboardView, stock: stockView, health: healthView, count: countView, reports: reportsView, backup: backupView },
+  render() {
+    const root = $('#app'), user = Store.user();
+    let page = location.hash.slice(1) || 'login';
+    const go = p => { if (location.hash !== '#' + p) location.replace('#' + p); };
+    if (!user) {
+      draft = null; this.last = null;
+      if (page !== 'register') { go('login'); page = 'login'; }
+      return authView(root, page);
+    }
+    if (!user.farms) { go('farms'); page = 'farms'; }
+    else if (page !== 'farms' && !this.views[page]) { go('dashboard'); page = 'dashboard'; }
+    if (page !== 'farms') draft = null;
+    const links = [['dashboard', 'Dashboard'], ['stock', 'Stock'], ['health', 'Health'], ['count', 'Count'], ['reports', 'Reports'], ['backup', 'Backup']];
+    root.innerHTML = `<header class="top"><a class="brand" href="#dashboard">🌱 FarmSphere AI</a>
+      ${user.farms ? `<nav aria-label="Main">${links.map(([id, t]) => `<a href="#${id}" ${page === id ? 'aria-current="page"' : ''}>${t}</a>`).join('')}</nav>` : ''}
+      <button class="btn" id="logout">Logout</button></header><main class="page"></main>`;
+    $('#logout').onclick = () => { const d = Store.all(); d.session = null; Store.write(d); draft = null; RF = null; location.hash = '#login'; };
+    const main = $('.page');
+    (page === 'farms' ? farmsView : this.views[page])(main);
+    if (page !== this.last) { this.last = page; main.tabIndex = -1; main.focus({ preventScroll: true }); } // keyboard and screen-reader users land on the new page
+  }
+};
+addEventListener('hashchange', () => { App.render(); scrollTo(0, 0); });
+App.render();
+</script>
+</body>
+</html>
