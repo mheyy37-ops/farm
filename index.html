@@ -95,19 +95,28 @@ tbody tr:last-child td{border-bottom:0}tbody tr:hover{background:color-mix(in sr
 #toast.show{opacity:1;translate:-50% 0}#toast.bad{background:var(--red);color:#fff}
 tfoot th{border-top:2px solid var(--text);background:var(--card);color:var(--text);font-size:.9rem;text-transform:none;letter-spacing:0}
 .report-table th{vertical-align:bottom}
+.status{display:inline-block;padding:3px 10px;border-radius:99px;background:var(--amber-soft);color:var(--amber);font-size:.75rem;font-weight:700}
+.status.done{background:var(--green-soft);color:var(--green)}
+.weather-current{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.weather-stat{padding:16px;background:var(--subtle);border-radius:var(--r)}
+.weather-stat strong{display:block;font-size:1.35rem}
+.forecast-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.forecast-day{padding:14px;background:var(--subtle);border-radius:var(--r);text-align:center}
+.forecast-day strong{display:block}
+.search{max-width:300px;margin:0 0 12px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media print{@page{size:landscape;margin:12mm}
 :root{--bg:#fff;--card:#fff;--text:#000;--muted:#333;--line:#bbb;--subtle:#eee}
-.top,.no-print,#toast{display:none!important}body{background:#fff;color:#000}
+.top,.no-print,#toast,.search{display:none!important}body{background:#fff;color:#000}
 .page{width:100%;padding:0;animation:none}.panel{border:0;padding:0;box-shadow:none}
 .table-wrap{overflow:visible;border:0}th,td{font-size:11pt;padding:6px 4px}.num{white-space:normal}}
 @media screen and (max-width:720px){
 .auth-card{grid-template-columns:1fr}.auth-side{padding:24px}.auth-side ul,.auth-side p{display:none}
 .auth-side h1{font-size:1.3rem;margin:12px 0 0}.auth-form{padding:24px}
 .top{padding:10px 16px}
-.top nav{position:fixed;left:0;right:0;bottom:0;z-index:6;margin:0;gap:0;overflow:visible;background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px))}
-.top nav a{flex:1;text-align:center;padding:8px 2px;font-size:.7rem;border-radius:var(--r);white-space:normal;line-height:1.2}
-.page{padding-bottom:100px}#toast{bottom:90px}
+.top nav{position:fixed;left:0;right:0;bottom:0;z-index:6;margin:0;gap:2px;flex-wrap:wrap;max-height:116px;overflow-y:auto;background:var(--card);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px))}
+.top nav a{flex:1 0 calc(16.66% - 4px);text-align:center;padding:7px 2px;font-size:.68rem;border-radius:var(--r);white-space:normal;line-height:1.15}
+.page{padding-bottom:140px}#toast{bottom:130px}
 .modules,.other,.variety-grid{grid-template-columns:1fr}.panel{padding:16px}.total strong{font-size:2.3rem}}
 </style>
 </head>
@@ -147,7 +156,11 @@ const Store = {
   },
   user() {
     const d = this.all(), u = has(d.users, d.session) ? d.users[d.session] : null;
-    if (u) ['stock', 'stockLog', 'counts', 'care'].forEach(k => (u[k] = u[k] || {}));
+    if (u) {
+      ['stock', 'stockLog', 'counts', 'care'].forEach(k => (u[k] = u[k] || {}));
+      ['tasks', 'finance', 'production', 'sales'].forEach(k => { if (!Array.isArray(u[k])) u[k] = []; });
+      if (typeof u.weatherLocation !== 'string') u.weatherLocation = '';
+    }
     return u;
   },
   update(fn) { const d = this.all(), u = this.user(); if (!u) return; fn(u); this.write(d); }
@@ -164,6 +177,51 @@ const today = () => isoDay(new Date());
 const daysAgo = n => { const d = new Date(); d.setDate(d.getDate() - n); return isoDay(d); };
 const niceDate = s => new Date(s + 'T00:00:00').toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
 const byDate = (a, b) => a.date.localeCompare(b.date);
+
+const shortMonth = m => new Date(m + '-01T00:00:00').toLocaleDateString('en-IN', { month: 'short' });
+function lastMonths(n) {
+  const out = [], d = new Date();
+  for (let i = n - 1; i >= 0; i--) { const x = new Date(d.getFullYear(), d.getMonth() - i, 1); out.push(x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0')); }
+  return out;
+}
+function svgGroupBars(labels, series, colors) {
+  const W = 640, H = 210, L = 46, B = 30, T = 12;
+  const max = Math.max(1, ...labels.flatMap((_, i) => series.map(s => s[i])));
+  const gw = (W - L - 8) / labels.length, bw = Math.min(26, (gw - 14) / series.length);
+  let out = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Chart">`;
+  out += `<line x1="${L}" y1="${H - B}" x2="${W - 6}" y2="${H - B}" stroke="var(--line)"/>`;
+  labels.forEach((lab, i) => {
+    const gx = L + i * gw + (gw - bw * series.length) / 2;
+    series.forEach((s, j) => {
+      const h = Math.max(0, (H - B - T) * (s[i] / max));
+      out += `<rect x="${(gx + j * bw).toFixed(1)}" y="${(H - B - h).toFixed(1)}" width="${Math.max(2, bw - 4).toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="${colors[j]}"><title>${lab}: ${num(s[i])}</title></rect>`;
+    });
+    out += `<text x="${(L + i * gw + gw / 2).toFixed(1)}" y="${H - 9}" text-anchor="middle" font-size="11" fill="var(--muted)">${lab}</text>`;
+  });
+  return out + '</svg>';
+}
+function svgHBars(rows) {
+  const max = Math.max(1, ...rows.map(r => r.value));
+  const W = 640, rh = 28, L = 160;
+  let out = `<svg viewBox="0 0 ${W} ${rows.length * rh + 6}" width="100%" role="img" aria-label="Chart">`;
+  rows.forEach((r, i) => {
+    const w = Math.max(2, (W - L - 110) * (r.value / max)), y = i * rh + 5;
+    out += `<text x="${L - 8}" y="${y + 13}" text-anchor="end" font-size="12" fill="var(--muted)">${esc(r.label)}</text>`;
+    out += `<rect x="${L}" y="${y}" width="${w.toFixed(1)}" height="18" rx="4" fill="var(--green)"><title>${esc(r.label)}: ${num(r.value)} ${esc(r.unit)}</title></rect>`;
+    out += `<text x="${(L + w + 8).toFixed(1)}" y="${y + 13}" font-size="12" fill="var(--text)">${num(r.value)} ${esc(r.unit)}</text>`;
+  });
+  return out + '</svg>';
+}
+function bindSearch(el) {
+  $$('input[data-search]', el).forEach(inp => {
+    const box = inp.closest('.panel') || el;
+    inp.oninput = () => {
+      const q = inp.value.trim().toLowerCase();
+      $$('tbody tr', box).forEach(tr => (tr.style.display = !q || tr.textContent.toLowerCase().includes(q) ? '' : 'none'));
+    };
+  });
+}
+
 
 let toastTimer;
 function toast(msg, bad) {
@@ -247,7 +305,7 @@ function authView(el, mode) {
         if (f.password !== f.confirm) return fail('Passwords do not match.');
         if (has(data.users, email)) return fail('An account with this email already exists. Please log in.');
         const salt = uid() + uid();
-        data.users[email] = { email, username, salt, hash: await hashPassword(f.password, salt), farms: null, stock: {}, stockLog: {}, counts: {}, care: {} };
+        data.users[email] = { email, username, salt, hash: await hashPassword(f.password, salt), farms: null, stock: {}, stockLog: {}, counts: {}, care: {}, tasks: [], finance: [], production: [], sales: [], weatherLocation: '' };
         Store.write(data); toast('Account created. Please log in.'); location.hash = '#login';
       } else {
         const u = has(data.users, email) ? data.users[email] : null;
@@ -330,6 +388,7 @@ function stockView(el) {
         <label>Warn when at or below (optional)<input name="low" type="number" min="0" step="0.001"></label>
         <button class="btn primary">Add item</button></form></section>
     <section class="panel"><h2>Available stock</h2>
+      ${items.length ? '<input class="search" data-search placeholder="Filter items…">' : ''}
       ${items.length ? `<div class="table-wrap"><table><thead><tr><th>Food item</th><th class="num">Available</th><th>Update quantity</th><th></th></tr></thead>
       <tbody>${items.map(i => `<tr data-id="${i.id}"><td><strong>${esc(i.name)}</strong>${i.brand ? `<br><small>${esc(i.brand)}</small>` : ''}</td>
         <td class="num">${num(i.qty)} ${esc(i.unit)}${i.low != null && i.qty <= i.low ? '<br><span class="badge warn">Low stock</span>' : ''}</td>
@@ -417,6 +476,7 @@ function healthView(el) {
       <tbody>${due.map(({ g, r }) => `<tr><td>${niceDate(r.next)} ${dueBadge(r.next)}</td><td>${esc(g.name)}</td><td>${esc(r.type)}</td><td>${esc(r.problem)}</td></tr>`).join('')}</tbody></table></div>
       <p class="hint" style="margin-top:10px">A reminder clears when you save a newer record of the same type for that animal.</p>` : '<p class="empty">No upcoming dates.</p>'}</section>
     <section class="panel"><div class="row between"><h2>Health history of ${esc(g.name)}</h2>${records.length ? '<button class="btn" id="csv">Download CSV</button>' : ''}</div>
+      ${records.length ? '<input class="search" data-search placeholder="Filter records…">' : ''}
       ${records.length ? `<div class="table-wrap"><table><thead><tr><th>Date</th><th>Type</th><th class="num">Animals</th><th>Details</th><th></th></tr></thead>
       <tbody>${records.map(r => `<tr><td>${niceDate(r.date)}</td><td>${esc(r.type)}</td><td class="num">${num(r.count)}</td>
         <td><strong>${esc(r.problem)}</strong>${r.treatment ? `<br><small>Care: ${esc(r.treatment)}</small>` : ''}${r.vet ? `<br><small>Vet: ${esc(r.vet)}</small>` : ''}${r.next ? `<br><small>Next: ${niceDate(r.next)}</small>` : ''}</td>
@@ -475,6 +535,7 @@ function countView(el) {
     ${records.length ? `<section class="panel"><h2>Daily summary</h2><div class="table-wrap"><table><thead><tr><th>Date</th><th class="num">Increase</th><th class="num">Decrease</th><th class="num">End of day total</th></tr></thead>
       <tbody>${Object.entries(days).reverse().map(([date, d]) => `<tr><td>${niceDate(date)}</td><td class="num up">+${num(d.in)}</td><td class="num down">−${num(d.out)}</td><td class="num">${num(d.close)}</td></tr>`).join('')}</tbody></table></div></section>
     <section class="panel"><div class="row between"><h2>All records</h2><button class="btn" id="csv">Download CSV</button></div>
+      <input class="search" data-search placeholder="Filter records…">
       <div class="table-wrap"><table><thead><tr><th>Date</th><th>Activity</th><th class="num">Quantity</th><th class="num">Total</th></tr></thead>
       <tbody>${rows.map(r => `<tr><td>${niceDate(r.date)}</td><td>${esc(r.reason)}${r.note ? `<br><small>${esc(r.note)}</small>` : ''}</td><td class="num ${r.change < 0 ? 'down' : 'up'}">${r.change >= 0 ? '+' : '−'}${num(Math.abs(r.change))}</td><td class="num">${num(r.total)}</td></tr>`).join('')}</tbody></table></div>
       <button class="link danger" id="undo">Undo last saved entry</button></section>` : ''}`;
@@ -511,6 +572,239 @@ function countView(el) {
     };
     $('#csv', el).onclick = () => downloadCSV(`${g.name.replace(/[^\p{L}\p{M}\p{N}]+/gu, '-')}-count.csv`, [['Date', 'Activity', 'Note', 'Change', 'Total'], ...rows.map(r => [r.date, r.reason, r.note, r.change, r.total])]);
   }
+}
+
+/* ===== Tasks and reminders ===== */
+function tasksView(el) {
+  const user = Store.user(), tasks = [...user.tasks].sort((a, b) =>
+    Number(a.done) - Number(b.done) || (a.due || '9999-12-31').localeCompare(b.due || '9999-12-31'));
+  el.innerHTML = `<h1>Farm tasks and reminders</h1>
+    <section class="panel"><h2>Add a task</h2><form id="taskForm" class="grid-form">
+      <label>Task<input name="title" maxlength="100" required placeholder="e.g. Clean the water troughs"></label>
+      <label>Category<select name="category"><option>Feeding</option><option>Cleaning</option><option>Animal care</option><option>Supplies</option><option>Other</option></select></label>
+      <label>Due date<input name="due" type="date"></label>
+      <label>Notes (optional)<input name="note" maxlength="160"></label>
+      <button class="btn primary">Add task</button></form></section>
+    <section class="panel"><h2>Task list</h2>
+      ${tasks.length ? '<input class="search" data-search placeholder="Filter tasks…">' : ''}${tasks.length ? `<div class="table-wrap"><table><thead><tr><th>Task</th><th>Category</th><th>Due</th><th>Status</th><th></th></tr></thead>
+      <tbody>${tasks.map(t => `<tr><td><strong>${esc(t.title)}</strong>${t.note ? `<br><small>${esc(t.note)}</small>` : ''}</td><td>${esc(t.category)}</td>
+        <td>${t.due ? `${niceDate(t.due)} ${!t.done && t.due < today() ? '<span class="badge late">Overdue</span>' : !t.done && t.due === today() ? '<span class="badge warn">Due today</span>' : ''}` : '—'}</td>
+        <td><span class="status ${t.done ? 'done' : ''}">${t.done ? 'Complete' : 'Open'}</span></td>
+        <td><div class="row" style="margin:0"><button class="link" data-task-toggle="${esc(t.id)}">${t.done ? 'Reopen' : 'Complete'}</button><button class="link danger" data-task-delete="${esc(t.id)}">Delete</button></div></td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">No tasks yet. Add a reminder above.</p>'}
+      ${tasks.length ? '<button class="btn" id="taskCsv">Download CSV</button>' : ''}</section>`;
+  $('#taskForm', el).onsubmit = e => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.currentTarget)), title = f.title.trim();
+    if (!title) return toast('Enter a task name.', true);
+    Store.update(u => u.tasks.push({ id: uid(), title, category: f.category, due: f.due, note: f.note.trim(), done: false, created: today() }));
+    toast('Task added.'); App.render();
+  };
+  $$('[data-task-toggle]', el).forEach(b => (b.onclick = () => {
+    Store.update(u => { const task = u.tasks.find(t => t.id === b.dataset.taskToggle); if (task) task.done = !task.done; });
+    App.render();
+  }));
+  $$('[data-task-delete]', el).forEach(b => (b.onclick = () => {
+    if (!confirm('Delete this task?')) return;
+    Store.update(u => { u.tasks = u.tasks.filter(t => t.id !== b.dataset.taskDelete); }); App.render();
+  }));
+  const csv = $('#taskCsv', el);
+  if (csv) csv.onclick = () => downloadCSV('farm-tasks.csv', [['Task', 'Category', 'Due date', 'Status', 'Notes'], ...tasks.map(t => [t.title, t.category, t.due, t.done ? 'Complete' : 'Open', t.note])]);
+}
+
+/* ===== Finance ===== */
+const money = value => `₹${num(value)}`;
+function financeRows(user) {
+  const manual = user.finance.map(r => ({ ...r, source: 'manual' }));
+  const paidSales = user.sales.filter(s => s.status === 'paid').map(s => ({
+    id: `sale-${s.id}`, date: s.date, type: 'income', category: 'Sale', amount: round(s.quantity * s.price),
+    description: `${s.product}${s.customer ? ` — ${s.customer}` : ''}`, source: 'sale'
+  }));
+  return [...manual, ...paidSales].sort((a, b) => b.date.localeCompare(a.date));
+}
+function financeView(el) {
+  const user = Store.user(), rows = financeRows(user), income = sum(rows.filter(r => r.type === 'income').map(r => r.amount));
+  const expenses = sum(rows.filter(r => r.type === 'expense').map(r => r.amount)), net = round(income - expenses);
+  el.innerHTML = `<h1>Income and expenses</h1>
+    <div class="modules">
+      <section class="module"><span class="muted">All-time income (includes paid sales)</span><h2>${money(income)}</h2></section>
+      <section class="module"><span class="muted">All-time expenses</span><h2>${money(expenses)}</h2></section>
+      <section class="module"><span class="muted">Net balance</span><h2 class="${net < 0 ? 'down' : 'up'}">${money(net)}</h2></section>
+    </div>
+    <section class="panel"><h2>Record income or expense</h2><form id="financeForm" class="grid-form">
+      <label>Type<select name="type"><option value="income">Income</option><option value="expense">Expense</option></select></label>
+      <label>Category<input name="category" maxlength="50" required placeholder="e.g. Feed, medicines, milk"></label>
+      <label>Amount (INR)<input name="amount" type="number" min="0.01" step="0.01" required></label>
+      <label>Date<input name="date" type="date" value="${today()}" max="${today()}" required></label>
+      <label>Details (optional)<input name="description" maxlength="140"></label>
+      <button class="btn primary">Save entry</button></form>
+      <p class="hint" style="margin-top:12px">Paid sales are included automatically in income. Pending sales are not counted until marked paid.</p></section>
+    <section class="panel"><div class="row between"><h2>Transactions</h2>${rows.length ? '<button class="btn" id="financeCsv">Download CSV</button>' : ''}</div>
+      ${rows.length ? '<input class="search" data-search placeholder="Filter transactions…">' : ''}
+      ${rows.length ? `<div class="table-wrap"><table><thead><tr><th>Date</th><th>Type</th><th>Category</th><th>Details</th><th class="num">Amount</th><th></th></tr></thead><tbody>
+      ${rows.map(r => `<tr><td>${niceDate(r.date)}</td><td class="${r.type === 'income' ? 'up' : 'down'}">${r.type === 'income' ? 'Income' : 'Expense'}</td><td>${esc(r.category)}</td><td>${esc(r.description || '')}${r.source === 'sale' ? '<br><small>From sales</small>' : ''}</td>
+      <td class="num">${money(r.amount)}</td><td>${r.source === 'manual' ? `<button class="link danger" data-finance-delete="${esc(r.id)}">Delete</button>` : ''}</td></tr>`).join('')}
+      </tbody></table></div>` : '<p class="empty">No transactions recorded yet.</p>'}</section>`;
+  $('#financeForm', el).onsubmit = e => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.currentTarget)), amount = Number(f.amount), category = f.category.trim();
+    if (!category || !Number.isFinite(amount) || amount <= 0 || !f.date || f.date > today()) return toast('Enter a category, positive amount, and valid date.', true);
+    Store.update(u => u.finance.push({ id: uid(), date: f.date, type: f.type, category, amount: round(amount), description: f.description.trim() }));
+    toast('Finance entry saved.'); App.render();
+  };
+  $$('[data-finance-delete]', el).forEach(b => (b.onclick = () => {
+    if (!confirm('Delete this finance entry?')) return;
+    Store.update(u => { u.finance = u.finance.filter(r => r.id !== b.dataset.financeDelete); }); App.render();
+  }));
+  const csv = $('#financeCsv', el);
+  if (csv) csv.onclick = () => downloadCSV('farm-finances.csv', [['Date', 'Type', 'Category', 'Details', 'Amount INR'], ...rows.map(r => [r.date, r.type, r.category, r.description, r.amount])]);
+}
+
+/* ===== Production ===== */
+const PRODUCTION_TYPES = ['Milk', 'Eggs', 'Honey', 'Meat', 'Fish', 'Wool', 'Other'];
+const PRODUCTION_UNITS = ['litre', 'kg', 'dozen', 'piece', 'tray', 'bundle'];
+function productionView(el) {
+  const user = Store.user(), g = currentGroup(user), records = [...user.production.filter(r => r.groupId === g.id)].sort((a, b) => b.date.localeCompare(a.date));
+  const month = today().slice(0, 7), totals = {};
+  records.filter(r => r.date.slice(0, 7) === month).forEach(r => {
+    const key = `${r.product} (${r.unit})`; totals[key] = round((totals[key] || 0) + r.quantity);
+  });
+  el.innerHTML = `<h1>Production records</h1>${groupTabs(user, g)}
+    <section class="panel"><h2>Log production for ${esc(g.name)}</h2><form id="productionForm" class="grid-form">
+      <label>Product<select name="product">${PRODUCTION_TYPES.map(v => `<option>${v}</option>`).join('')}</select></label>
+      <label>Quantity<input name="quantity" type="number" min="0.001" step="0.001" required></label>
+      <label>Unit<select name="unit">${PRODUCTION_UNITS.map(v => `<option>${v}</option>`).join('')}</select></label>
+      <label>Date<input name="date" type="date" value="${today()}" max="${today()}" required></label>
+      <label>Notes (optional)<input name="note" maxlength="140"></label>
+      <button class="btn primary">Save production</button></form></section>
+    <section class="panel"><h2>This month (${monthName(month)})</h2>${Object.keys(totals).length ? `<div class="modules">${Object.entries(totals).map(([name, value]) => `<div class="module"><span class="muted">${esc(name)}</span><h2>${num(value)}</h2></div>`).join('')}</div>` : '<p class="empty">No production logged this month.</p>'}</section>
+    <section class="panel"><div class="row between"><h2>Production history</h2>${records.length ? '<button class="btn" id="productionCsv">Download CSV</button>' : ''}</div>
+      ${records.length ? '<input class="search" data-search placeholder="Filter records…">' : ''}
+      ${records.length ? `<div class="table-wrap"><table><thead><tr><th>Date</th><th>Product</th><th class="num">Quantity</th><th>Notes</th><th></th></tr></thead><tbody>
+      ${records.map(r => `<tr><td>${niceDate(r.date)}</td><td>${esc(r.product)}</td><td class="num">${num(r.quantity)} ${esc(r.unit)}</td><td>${esc(r.note || '')}</td><td><button class="link danger" data-production-delete="${esc(r.id)}">Delete</button></td></tr>`).join('')}
+      </tbody></table></div>` : '<p class="empty">No production records yet.</p>'}</section>`;
+  bindGroupTabs(el);
+  $('#productionForm', el).onsubmit = e => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.currentTarget)), quantity = Number(f.quantity);
+    if (!Number.isFinite(quantity) || quantity <= 0 || !f.date || f.date > today()) return toast('Enter a positive quantity and valid date.', true);
+    Store.update(u => u.production.push({ id: uid(), groupId: g.id, groupName: g.name, date: f.date, product: f.product, quantity: round(quantity), unit: f.unit, note: f.note.trim() }));
+    toast('Production record saved.'); App.render();
+  };
+  $$('[data-production-delete]', el).forEach(b => (b.onclick = () => {
+    if (!confirm('Delete this production record?')) return;
+    Store.update(u => { u.production = u.production.filter(r => r.id !== b.dataset.productionDelete); }); App.render();
+  }));
+  const csv = $('#productionCsv', el);
+  if (csv) csv.onclick = () => downloadCSV('production-records.csv', [['Date', 'Animal group', 'Product', 'Quantity', 'Unit', 'Notes'], ...records.map(r => [r.date, g.name, r.product, r.quantity, r.unit, r.note])]);
+}
+
+/* ===== Sales ===== */
+function salesView(el) {
+  const user = Store.user(), g = currentGroup(user), records = [...user.sales.filter(r => r.groupId === g.id)].sort((a, b) => b.date.localeCompare(a.date));
+  const paid = sum(records.filter(r => r.status === 'paid').map(r => round(r.quantity * r.price)));
+  const pending = sum(records.filter(r => r.status !== 'paid').map(r => round(r.quantity * r.price)));
+  el.innerHTML = `<h1>Sales and customers</h1>${groupTabs(user, g)}
+    <div class="modules">
+      <section class="module"><span class="muted">Paid sales</span><h2>${money(paid)}</h2></section>
+      <section class="module"><span class="muted">Pending payment</span><h2>${money(pending)}</h2></section>
+    </div>
+    <section class="panel"><h2>Record a sale for ${esc(g.name)}</h2><form id="saleForm" class="grid-form">
+      <label>Product<input name="product" maxlength="60" required placeholder="e.g. Fresh milk"></label>
+      <label>Customer (optional)<input name="customer" maxlength="60"></label>
+      <label>Quantity<input name="quantity" type="number" min="0.001" step="0.001" required></label>
+      <label>Unit<input name="unit" maxlength="20" required placeholder="litre, kg, dozen"></label>
+      <label>Price per unit (INR)<input name="price" type="number" min="0.01" step="0.01" required></label>
+      <label>Date<input name="date" type="date" value="${today()}" max="${today()}" required></label>
+      <label>Payment<select name="status"><option value="paid">Paid</option><option value="pending">Pending</option></select></label>
+      <button class="btn primary">Save sale</button></form></section>
+    <section class="panel"><div class="row between"><h2>Sales history</h2>${records.length ? '<button class="btn" id="salesCsv">Download CSV</button>' : ''}</div>
+      ${records.length ? '<input class="search" data-search placeholder="Filter sales…">' : ''}
+      ${records.length ? `<div class="table-wrap"><table><thead><tr><th>Date</th><th>Product</th><th>Customer</th><th class="num">Quantity</th><th class="num">Total</th><th>Payment</th><th></th></tr></thead><tbody>
+      ${records.map(r => `<tr><td>${niceDate(r.date)}</td><td>${esc(r.product)}</td><td>${esc(r.customer || '—')}</td><td class="num">${num(r.quantity)} ${esc(r.unit)}</td><td class="num">${money(round(r.quantity * r.price))}</td>
+      <td><span class="status ${r.status === 'paid' ? 'done' : ''}">${r.status === 'paid' ? 'Paid' : 'Pending'}</span></td><td>${r.status !== 'paid' ? `<button class="link" data-sale-paid="${esc(r.id)}">Mark paid</button>` : ''}<button class="link danger" data-sale-delete="${esc(r.id)}">Delete</button></td></tr>`).join('')}
+      </tbody></table></div>` : '<p class="empty">No sales recorded yet.</p>'}</section>`;
+  bindGroupTabs(el);
+  $('#saleForm', el).onsubmit = e => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.currentTarget)), product = f.product.trim(), customer = f.customer.trim();
+    const quantity = Number(f.quantity), price = Number(f.price), unit = f.unit.trim();
+    if (!product || !unit || !Number.isFinite(quantity) || quantity <= 0 || !Number.isFinite(price) || price <= 0 || !f.date || f.date > today())
+      return toast('Enter a product, unit, positive quantity and price, and valid date.', true);
+    Store.update(u => u.sales.push({ id: uid(), groupId: g.id, groupName: g.name, date: f.date, product, customer, quantity: round(quantity), unit, price: round(price), status: f.status }));
+    toast('Sale saved.'); App.render();
+  };
+  $$('[data-sale-paid]', el).forEach(b => (b.onclick = () => {
+    Store.update(u => { const sale = u.sales.find(r => r.id === b.dataset.salePaid); if (sale) sale.status = 'paid'; }); App.render();
+  }));
+  $$('[data-sale-delete]', el).forEach(b => (b.onclick = () => {
+    if (!confirm('Delete this sale?')) return;
+    Store.update(u => { u.sales = u.sales.filter(r => r.id !== b.dataset.saleDelete); }); App.render();
+  }));
+  const csv = $('#salesCsv', el);
+  if (csv) csv.onclick = () => downloadCSV('sales-records.csv', [['Date', 'Animal group', 'Product', 'Customer', 'Quantity', 'Unit', 'Unit price INR', 'Total INR', 'Payment'], ...records.map(r => [r.date, g.name, r.product, r.customer, r.quantity, r.unit, r.price, round(r.quantity * r.price), r.status])]);
+}
+
+/* ===== Live weather ===== */
+let weatherResult = null;
+const weatherCodes = {
+  0: ['Clear sky', '☀️'], 1: ['Mainly clear', '🌤️'], 2: ['Partly cloudy', '⛅'], 3: ['Overcast', '☁️'],
+  45: ['Fog', '🌫️'], 48: ['Rime fog', '🌫️'], 51: ['Light drizzle', '🌦️'], 53: ['Drizzle', '🌦️'], 55: ['Heavy drizzle', '🌧️'],
+  56: ['Freezing drizzle', '🌧️'], 57: ['Heavy freezing drizzle', '🌧️'], 61: ['Light rain', '🌧️'], 63: ['Rain', '🌧️'], 65: ['Heavy rain', '🌧️'],
+  66: ['Freezing rain', '🌧️'], 67: ['Heavy freezing rain', '🌧️'], 71: ['Light snow', '🌨️'], 73: ['Snow', '🌨️'], 75: ['Heavy snow', '❄️'],
+  77: ['Snow grains', '🌨️'], 80: ['Rain showers', '🌦️'], 81: ['Rain showers', '🌧️'], 82: ['Heavy showers', '⛈️'],
+  85: ['Snow showers', '🌨️'], 86: ['Heavy snow showers', '❄️'], 95: ['Thunderstorm', '⛈️'], 96: ['Thunderstorm with hail', '⛈️'], 99: ['Severe thunderstorm with hail', '⛈️']
+};
+const weatherInfo = code => weatherCodes[code] || ['Weather conditions', '🌡️'];
+function weatherView(el) {
+  const user = Store.user(), result = weatherResult && weatherResult.city === user.weatherLocation ? weatherResult : null;
+  el.innerHTML = `<h1>Farm weather</h1>
+    <section class="panel"><h2>Get a local forecast</h2><p class="muted">Enter a city to view current conditions and a 5-day forecast. The city you enter is sent to Open-Meteo's public geocoding and weather services; your precise device location is never collected.</p>
+      <form id="weatherForm" class="grid-form"><label>City<input name="city" maxlength="80" required value="${esc(user.weatherLocation)}" placeholder="e.g. Coimbatore"></label>
+      <button class="btn primary">Get forecast</button></form><p class="error" id="weatherError" role="alert"></p></section>
+    ${result ? (() => {
+      const current = result.forecast.current, info = weatherInfo(current.weather_code), daily = result.forecast.daily;
+      return `<section class="panel"><h2>${info[1]} Weather in ${esc(result.label)}</h2><p class="muted">Updated ${esc(current.time.replace('T', ' '))}</p>
+        <div class="weather-current">
+          <div class="weather-stat"><span class="muted">Conditions</span><strong>${info[0]}</strong></div>
+          <div class="weather-stat"><span class="muted">Temperature</span><strong>${num(current.temperature_2m)} °C</strong></div>
+          <div class="weather-stat"><span class="muted">Feels like</span><strong>${num(current.apparent_temperature)} °C</strong></div>
+          <div class="weather-stat"><span class="muted">Humidity</span><strong>${num(current.relative_humidity_2m)}%</strong></div>
+          <div class="weather-stat"><span class="muted">Rainfall</span><strong>${num(current.precipitation)} mm</strong></div>
+          <div class="weather-stat"><span class="muted">Wind</span><strong>${num(current.wind_speed_10m)} km/h</strong></div>
+        </div><h2 style="margin-top:20px">5-day forecast</h2><div class="forecast-grid">${daily.time.map((date, i) => {
+          const forecast = weatherInfo(daily.weather_code[i]);
+          return `<div class="forecast-day"><strong>${niceDate(date)}</strong><span>${forecast[1]} ${forecast[0]}</span><p>${num(daily.temperature_2m_min[i])}° – ${num(daily.temperature_2m_max[i])}°C</p><small>Rain ${num(daily.precipitation_sum[i])} mm</small></div>`;
+        }).join('')}</div><p class="notice">Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>. Forecasts are informational and may not reflect conditions at your farm.</p></section>`;
+    })() : '<section class="panel"><p class="empty">Enter a city to load current conditions and a forecast.</p></section>'}`;
+  $('#weatherForm', el).onsubmit = async e => {
+    e.preventDefault();
+    const form = e.currentTarget, city = new FormData(form).get('city').trim(), button = $('button', form), error = $('#weatherError', el);
+    if (!city) return (error.textContent = 'Enter a city name.');
+    button.disabled = true; error.textContent = '';
+    try {
+      const geoResponse = await fetch(`https://geocoding-api.open-meteo.com/v1/search?${new URLSearchParams({ name: city, count: '1', language: 'en', format: 'json' })}`);
+      if (!geoResponse.ok) throw new Error('City lookup failed. Check your internet connection and try again.');
+      const geoData = await geoResponse.json(), place = geoData.results && geoData.results[0];
+      if (!place) throw new Error('No matching city found. Try a nearby city or a more specific name.');
+      const params = new URLSearchParams({
+        latitude: String(place.latitude), longitude: String(place.longitude), current: 'temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m',
+        daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum', forecast_days: '5',
+        timezone: 'auto', temperature_unit: 'celsius', wind_speed_unit: 'kmh', precipitation_unit: 'mm'
+      });
+      const forecastResponse = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`);
+      if (!forecastResponse.ok) throw new Error('Weather service is unavailable. Please try again later.');
+      const forecast = await forecastResponse.json();
+      if (!forecast.current || !forecast.daily) throw new Error('The weather service returned incomplete forecast data.');
+      const label = [place.name, place.admin1, place.country].filter(Boolean).join(', ');
+      weatherResult = { city, label, forecast };
+      Store.update(u => { u.weatherLocation = city; });
+      App.render();
+    } catch (err) {
+      error.textContent = err.message || 'Could not load the forecast.';
+    } finally {
+      button.disabled = false;
+    }
+  };
 }
 
 /* ===== Reports ===== */
@@ -573,6 +867,7 @@ function reportsView(el) {
     <section class="panel"><div class="row between"><div><h2>${REPORTS.find(x => x[0] === f.type)[1]} report</h2>
       <p class="muted" style="margin:0">${niceDate(f.from)} to ${niceDate(f.to)}. ${f.group ? esc(chosen[0].name) : 'All animals'}. ${esc(user.username)}</p></div>
       <div class="row no-print" style="margin:0"><button type="button" class="btn" id="csv">Download CSV</button><button type="button" class="btn primary" id="print">Print / Save PDF</button></div></div>
+      ${r.rows.length ? '<input class="search no-print" data-search placeholder="Filter report rows…">' : ''}
       ${r.rows.length ? `<div class="table-wrap"><table class="report-table"><thead><tr>${r.head.map((v, i) => `<th${i >= r.text && !(f.type === 'food' && i === 7) ? ' class="num"' : ''}>${v}</th>`).join('')}</tr></thead>
       <tbody>${r.rows.map(row => `<tr>${row.map((v, i) => cell(v, i)).join('')}</tr>`).join('')}</tbody>
       ${r.foot ? `<tfoot><tr>${r.foot.map((v, i) => cell(v, i, 'th')).join('')}</tr></tfoot>` : ''}</table></div>` : `<p class="empty">${f.type === 'food' ? 'No food items recorded yet. Add them on the Stock page.' : f.type === 'animals' ? 'No animals recorded yet.' : 'No deaths recorded for this period.'}</p>`}</section>`;
@@ -598,27 +893,57 @@ function backupView(el) {
   const user = Store.user(), ok = o => o && typeof o === 'object';
   el.innerHTML = `<h1>Backup and restore</h1>
     <section class="panel"><h2>Download a backup</h2><p class="muted">Your records live only in this browser. Clearing browser data or changing phones erases them. Save a backup file often and keep it somewhere safe.</p>
-      <button class="btn primary" id="exp">Download backup (JSON)</button></section>
+      <button class="btn primary" id="exp">Download backup (JSON)</button>
+      <p class="muted" style="margin:12px 0 0">Last backup: ${user.lastBackup ? `${niceDate(user.lastBackup)} (${Math.max(0, Math.floor((new Date(today()) - new Date(user.lastBackup)) / 864e5))} day(s) ago)` : 'Never — download one now.'}</p></section>
     <section class="panel"><h2>Restore from a backup</h2><p class="muted">This replaces the records of the current account with the backup file.</p>
       <label>Backup file<input type="file" id="imp" accept=".json,application/json"></label></section>`;
   $('#exp', el).onclick = () => {
-    const { farms, stock, stockLog, counts, care } = user;
-    download(`farmsphere-backup-${today()}.json`, JSON.stringify({ app: 'farmsphere', version: 1, saved: today(), data: { farms, stock, stockLog, counts, care } }), 'application/json');
+    Store.update(u => (u.lastBackup = today()));
+    const { farms, stock, stockLog, counts, care, tasks, finance, production, sales, weatherLocation } = user;
+    download(`farmsphere-backup-${today()}.json`, JSON.stringify({ app: 'farmsphere', version: 2, saved: today(), data: { farms, stock, stockLog, counts, care, tasks, finance, production, sales, weatherLocation } }), 'application/json');
     toast('Backup downloaded.');
   };
   $('#imp', el).onchange = async e => {
     const file = e.target.files[0]; if (!file) return;
     try {
       const j = JSON.parse(await file.text()), d = j && j.app === 'farmsphere' && j.data;
-      if (!d || !ok(d.counts) || !ok(d.stock) || !ok(d.care) || (d.farms && !ok(d.farms)) || (d.stockLog && !ok(d.stockLog))) throw new Error('bad');
+      if (!d || !ok(d.counts) || !ok(d.stock) || !ok(d.care) || (d.farms && !ok(d.farms)) || (d.stockLog && !ok(d.stockLog)) ||
+        !Array.isArray(d.tasks || []) || !Array.isArray(d.finance || []) || !Array.isArray(d.production || []) || !Array.isArray(d.sales || []) ||
+        (d.weatherLocation != null && typeof d.weatherLocation !== 'string')) throw new Error('bad');
       if (!confirm('Replace all current records with this backup?')) { e.target.value = ''; return; }
-      Store.update(u => { u.farms = d.farms || null; u.stock = d.stock; u.stockLog = d.stockLog || {}; u.counts = d.counts; u.care = d.care; u.activeGroup = null; });
+      Store.update(u => {
+        u.farms = d.farms || null; u.stock = d.stock; u.stockLog = d.stockLog || {}; u.counts = d.counts; u.care = d.care;
+        u.tasks = d.tasks || []; u.finance = d.finance || []; u.production = d.production || []; u.sales = d.sales || [];
+        u.weatherLocation = d.weatherLocation || ''; u.activeGroup = null;
+      });
       toast('Backup restored.'); location.hash = '#dashboard'; App.render();
     } catch (err) { toast('That file is not a valid FarmSphere backup.', true); e.target.value = ''; }
   };
 }
 
 /* ===== Dashboard and smart insights (rule-based) ===== */
+function moneyChart(user) {
+  const months = lastMonths(6), data = {};
+  financeRows(user).forEach(r => {
+    const m = r.date.slice(0, 7);
+    if (!months.includes(m)) return;
+    const x = (data[m] = data[m] || { in: 0, out: 0 });
+    if (r.type === 'income') x.in = round(x.in + r.amount); else x.out = round(x.out + r.amount);
+  });
+  const inc = months.map(m => (data[m] || {}).in || 0), out = months.map(m => (data[m] || {}).out || 0);
+  if (!inc.some(v => v > 0) && !out.some(v => v > 0)) return '<p class="empty">No transactions in the last 6 months.</p>';
+  return svgGroupBars(months.map(shortMonth), [inc, out], ['var(--green)', 'var(--red)']);
+}
+function prodChart(user) {
+  const m = today().slice(0, 7), totals = {};
+  user.production.filter(r => r.date.slice(0, 7) === m).forEach(r => {
+    const k = r.product + '|' + r.unit, x = (totals[k] = totals[k] || { label: r.product, unit: r.unit, value: 0 });
+    x.value = round(x.value + r.quantity);
+  });
+  const rows = Object.values(totals).sort((a, b) => b.value - a.value).slice(0, 6);
+  if (!rows.length) return '<p class="empty">No production logged this month. Log some on the Production page.</p>';
+  return svgHBars(rows);
+}
 function insights(user) {
   const out = [], w1 = daysAgo(7), w0 = daysAgo(37), f14 = daysAgo(14);
   groupsOf(user).forEach(g => {
@@ -634,15 +959,27 @@ function insights(user) {
 }
 function dashboardView(el) {
   const user = Store.user(), groups = groupsOf(user), tips = insights(user);
+  const taskDue = user.tasks.filter(t => !t.done && t.due && t.due <= today()).length;
+  const backupDays = user.lastBackup ? Math.floor((new Date(today()) - new Date(user.lastBackup)) / 864e5) : 999;
   const low = groups.flatMap(g => (user.stock[g.id] || []).filter(i => i.low != null && i.qty <= i.low).map(i => ({ g, i })));
   el.innerHTML = `<h1>Welcome, ${esc(user.username)}</h1>
     <div class="modules">
       <a href="#stock" class="module"><span class="emoji">📦</span><h2>Stock and inventory</h2><p>Items recorded: ${num(groups.reduce((n, g) => n + (user.stock[g.id] || []).length, 0))}</p></a>
       <a href="#health" class="module"><span class="emoji">🩺</span><h2>Health care</h2><p>Dues today or overdue: ${dueList(user).filter(d => d.r.next <= today()).length}</p></a>
       <a href="#count" class="module"><span class="emoji">🔢</span><h2>Animal count</h2><p>Record additions and reductions</p></a>
-      <a href="#reports" class="module"><span class="emoji">📊</span><h2>Reports</h2><p>Deaths, animals and food stock</p></a></div>
+      <a href="#reports" class="module"><span class="emoji">📊</span><h2>Reports</h2><p>Deaths, animals and food stock</p></a>
+      <a href="#tasks" class="module"><span class="emoji">✅</span><h2>Tasks</h2><p>${taskDue} due or overdue · ${user.tasks.filter(t => !t.done).length} open</p></a>
+      <a href="#finance" class="module"><span class="emoji">💰</span><h2>Finances</h2><p>Track income, expenses and balance</p></a>
+      <a href="#production" class="module"><span class="emoji">🥛</span><h2>Production</h2><p>Log milk, eggs and other products</p></a>
+      <a href="#sales" class="module"><span class="emoji">🧾</span><h2>Sales</h2><p>Record sales and customer payments</p></a>
+      <a href="#weather" class="module"><span class="emoji">🌦️</span><h2>Weather</h2><p>${user.weatherLocation ? `Forecast for ${esc(user.weatherLocation)}` : 'Check a city forecast'}</p></a>
+      <a href="#backup" class="module"><span class="emoji">💾</span><h2>Backup</h2><p>Protect all your farm records</p></a></div>
+    ${taskDue ? `<div class="alert soft"><strong>Task reminders:</strong> ${taskDue} task(s) due today or overdue. <a href="#tasks">Review tasks</a></div>` : ''}
+    ${backupDays > 14 ? `<div class="alert soft"><strong>Backup:</strong> your last backup was ${user.lastBackup ? niceDate(user.lastBackup) : 'never'}. <a href="#backup">Download a backup</a> to protect your records.</div>` : ''}
     ${tips.length ? `<div class="alert soft"><strong>Smart insights</strong><ul>${tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>` : ''}
     ${low.length ? `<div class="alert soft"><strong>Low stock:</strong> ${low.map(({ g, i }) => `${esc(i.name)} for ${esc(g.name)} (${num(i.qty)} ${esc(i.unit)})`).join(', ')}</div>` : ''}
+    <section class="panel"><h2>Money — last 6 months</h2>${moneyChart(user)}<p class="hint" style="margin:8px 0 0"><span style="color:var(--green)">■</span> Income &nbsp; <span style="color:var(--red)">■</span> Expenses</p></section>
+    <section class="panel"><h2>Production — ${monthName(today().slice(0, 7))}</h2>${prodChart(user)}</section>
     <section class="panel"><div class="row between"><h2>Your animals</h2><a class="btn" href="#farms">Edit farm selection</a></div>
       <div class="animals">${groups.map(g => `<div class="animal"><span class="emoji">${g.farm.icon}</span><div><strong>${esc(g.name)}</strong><small>${g.farm.name}</small>
         <p>${user.counts[g.id]?.length ? `${num(countOf(user, g.id))} ${g.farm.unit}` : 'Count not entered'}</p></div></div>`).join('')}</div></section>`;
@@ -651,7 +988,7 @@ function dashboardView(el) {
 /* ===== Router ===== */
 const App = {
   last: null,
-  views: { dashboard: dashboardView, stock: stockView, health: healthView, count: countView, reports: reportsView, backup: backupView },
+  views: { dashboard: dashboardView, stock: stockView, health: healthView, count: countView, reports: reportsView, tasks: tasksView, finance: financeView, production: productionView, sales: salesView, weather: weatherView, backup: backupView },
   render() {
     const root = $('#app'), user = Store.user();
     let page = location.hash.slice(1) || 'login';
@@ -664,13 +1001,14 @@ const App = {
     if (!user.farms) { go('farms'); page = 'farms'; }
     else if (page !== 'farms' && !this.views[page]) { go('dashboard'); page = 'dashboard'; }
     if (page !== 'farms') draft = null;
-    const links = [['dashboard', 'Dashboard'], ['stock', 'Stock'], ['health', 'Health'], ['count', 'Count'], ['reports', 'Reports'], ['backup', 'Backup']];
+    const links = [['dashboard', 'Dashboard'], ['stock', 'Stock'], ['health', 'Health'], ['count', 'Count'], ['reports', 'Reports'], ['tasks', 'Tasks'], ['finance', 'Finance'], ['production', 'Production'], ['sales', 'Sales'], ['weather', 'Weather'], ['backup', 'Backup']];
     root.innerHTML = `<header class="top"><a class="brand" href="#dashboard">🌱 FarmSphere AI</a>
       ${user.farms ? `<nav aria-label="Main">${links.map(([id, t]) => `<a href="#${id}" ${page === id ? 'aria-current="page"' : ''}>${t}</a>`).join('')}</nav>` : ''}
       <button class="btn" id="logout">Logout</button></header><main class="page"></main>`;
     $('#logout').onclick = () => { const d = Store.all(); d.session = null; Store.write(d); draft = null; RF = null; location.hash = '#login'; };
     const main = $('.page');
     (page === 'farms' ? farmsView : this.views[page])(main);
+    bindSearch(main);
     if (page !== this.last) { this.last = page; main.tabIndex = -1; main.focus({ preventScroll: true }); } // keyboard and screen-reader users land on the new page
   }
 };
